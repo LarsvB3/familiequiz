@@ -1,0 +1,391 @@
+'use strict';
+/* Schermen, navigatie en gedeelde onderdelen. */
+(function () {
+  const FQ = (window.FQ = window.FQ || {});
+  const e = FQ.e;
+  const $ = (s, r = document) => r.querySelector(s);
+  FQ.$ = $;
+  FQ.views = FQ.views || {};
+  let huidig = null;
+
+  FQ.ga = (naam, ...args) => {
+    try { huidig?.weg?.(); } catch (err) { console.error(err); }
+    huidig = FQ.views[naam];
+    FQ.app = $('#app');
+    window.scrollTo(0, 0);
+    huidig.render(...args);
+  };
+  FQ.huidig = () => huidig;
+
+  document.addEventListener('click', (ev) => {
+    const el = ev.target.closest('[data-act]');
+    if (!el || el.disabled || FQ.dialoogOpen) return;
+    const f = huidig?.act?.[el.dataset.act] || FQ.globaal[el.dataset.act];
+    if (f) {
+      ev.preventDefault();
+      f.call(huidig, el, ev);
+    }
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (FQ.dialoogOpen) return;
+    if (ev.target.matches?.('input[data-toevoeg]') && ev.key === 'Enter') {
+      ev.preventDefault();
+      huidig?.act?.poolVoeg?.call(huidig, ev.target);
+      return;
+    }
+    if (ev.target.matches?.('input, textarea, select')) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    huidig?.toets?.(ev);
+  });
+  document.addEventListener('input', (ev) => huidig?.invoer?.(ev));
+  document.addEventListener('change', (ev) => huidig?.wijzig?.(ev));
+  document.addEventListener('pointerdown', () => FQ.geluid.init());
+  document.addEventListener('keydown', () => FQ.geluid.init());
+
+  FQ.globaal = {
+    volledig() {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else document.documentElement.requestFullscreen?.().catch(() => FQ.melding('Volledig scherm wordt hier niet toegestaan.'));
+    },
+    geluid() {
+      FQ.geluid.aan = !FQ.geluid.aan;
+      FQ.ls.set('fq.geluid', FQ.geluid.aan);
+      document.querySelectorAll('[data-act="geluid"]').forEach((b) => (b.textContent = FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'));
+    },
+    home() { FQ.ga('start'); },
+    lobby() { FQ.ga('lobby'); },
+    beheer() { FQ.ga('beheer'); },
+  };
+
+  /* ---------- Kleine hulpjes ---------- */
+  FQ.melding = (tekst) => {
+    const m = document.createElement('div');
+    m.className = 'melding';
+    m.textContent = tekst;
+    document.body.append(m);
+    setTimeout(() => m.classList.add('weg'), 3200);
+    setTimeout(() => m.remove(), 3800);
+  };
+  FQ.vraag = (tekst, { ja = 'Ja', nee = 'Annuleren', gevaar = false } = {}) =>
+    new Promise((res) => {
+      const d = document.createElement('div');
+      d.className = 'dialoog';
+      d.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><p>${e(tekst)}</p><div class="rij eind"><button class="knop stil" data-x="0">${e(nee)}</button><button class="knop ${gevaar ? 'fout' : 'primair'}" data-x="1">${e(ja)}</button></div></div>`;
+      document.body.append(d);
+      FQ.dialoogOpen = true;
+      const sluit = (v) => {
+        d.remove();
+        FQ.dialoogOpen = false;
+        document.removeEventListener('keydown', esc, true);
+        res(v);
+      };
+      const esc = (ev) => {
+        if (ev.key === 'Escape') { ev.stopPropagation(); sluit(false); }
+      };
+      document.addEventListener('keydown', esc, true);
+      d.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-x]');
+        if (b) sluit(b.dataset.x === '1');
+      });
+      d.querySelector('[data-x="1"]').focus();
+    });
+  FQ.chip = (t) => `<span class="chip" style="--k:${e(t.kleur)}">${e(t.naam)}</span>`;
+  FQ.fmtTijd = (ms) => {
+    const s = Math.ceil(ms / 1000);
+    return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : String(s);
+  };
+  FQ.klokHtml = (ms, totaal) =>
+    `<div class="klok${ms < 5500 ? ' laag' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" class="bg"/><circle cx="60" cy="60" r="54" class="vg" pathLength="100" style="stroke-dashoffset:${100 - (100 * ms) / totaal}"/></svg><span>${FQ.fmtTijd(ms)}</span></div>`;
+  FQ.zetKlok = (ms, totaal) => {
+    const k = $('.klok');
+    if (!k) return;
+    k.querySelector('span').textContent = FQ.fmtTijd(ms);
+    k.querySelector('.vg').style.strokeDashoffset = 100 - (100 * ms) / totaal;
+    k.classList.toggle('laag', ms < 5500);
+  };
+
+  FQ.Timer = class {
+    constructor(sec, { tik, einde, aftellen = true } = {}) {
+      this.totaal = sec * 1000;
+      this.verstreken = 0;
+      this.loopt = false;
+      this.tik = tik;
+      this.einde = einde;
+      this.aftellen = aftellen;
+    }
+    get rest() {
+      return Math.max(0, this.totaal - this.verstreken - (this.loopt ? performance.now() - this.t0 : 0));
+    }
+    start() {
+      if (this.loopt || this.klaar) return;
+      this.loopt = true;
+      this.t0 = performance.now();
+      this.iv = setInterval(() => this.stap(), 100);
+      this.stap();
+    }
+    pauze() {
+      if (!this.loopt) return;
+      this.verstreken += performance.now() - this.t0;
+      this.loopt = false;
+      clearInterval(this.iv);
+    }
+    stop() {
+      this.pauze();
+      clearInterval(this.iv);
+    }
+    stap() {
+      const r = this.rest;
+      this.tik?.(r);
+      const s = Math.ceil(r / 1000);
+      if (s !== this.vorige) {
+        this.vorige = s;
+        if (this.aftellen && s <= 5 && s > 0) FQ.geluid.tik();
+      }
+      if (r <= 0 && !this.klaar) {
+        this.klaar = true;
+        this.stop();
+        this.einde?.();
+      }
+    }
+  };
+
+  /* FLIP-animatie: elementen met data-flip schuiven soepel naar hun nieuwe plek. */
+  FQ.flip = (doe) => {
+    const voor = {};
+    document.querySelectorAll('[data-flip]').forEach((el) => (voor[el.dataset.flip] = el.getBoundingClientRect()));
+    doe();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('[data-flip]').forEach((el) => {
+      const a = voor[el.dataset.flip];
+      if (!a) return;
+      const b = el.getBoundingClientRect(), dy = a.top - b.top, dx = a.left - b.left;
+      if (!dx && !dy) return;
+      el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  };
+
+  FQ.konfetti = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.createElement('canvas');
+    c.className = 'konfetti';
+    document.body.append(c);
+    const x = c.getContext('2d'), W = (c.width = innerWidth), H = (c.height = innerHeight);
+    const kl = ['#f4c247', '#d7263d', '#2a9d8f', '#ffffff', '#3a86ff', '#ff9f43'];
+    const d = Array.from({ length: 220 }, () => ({ x: Math.random() * W, y: -Math.random() * H, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6, k: kl[Math.floor(Math.random() * kl.length)], a: Math.random() * 6 }));
+    const t0 = performance.now();
+    (function teken(t) {
+      x.clearRect(0, 0, W, H);
+      d.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.a += 0.1;
+        if (p.y > H) { p.y = -10; p.x = Math.random() * W; }
+        x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.k; x.fillRect(-4, -2, 8 + p.r, 4); x.restore();
+      });
+      if (t - t0 < 7000 && c.isConnected) requestAnimationFrame(teken);
+      else c.remove();
+    })(t0);
+  };
+
+  /* ---------- Startscherm ---------- */
+  FQ.views.start = {
+    render() {
+      FQ.net.stop();
+      document.documentElement.dataset.thema = 'start';
+      document.title = 'Familiequiz';
+      FQ.app.innerHTML = `<main class="startscherm">
+        <div class="start-kop"><h1>Familiequiz</h1><p>Vijf onderdelen, honderd vakjes. Kies welk spel je wilt spelen of voorbereiden.</p></div>
+        <div class="keuzes">${Object.entries(FQ.SPELLEN).map(([id, s]) => {
+          const st = FQ.staatVan(id), klaar = st.rondes.filter((r) => r.status === 'klaar').length;
+          const titel = FQ.ls.get('fq.inhoud.' + id)?.titel || FQ.voorbeeld(id).titel;
+          return `<section class="keuze" data-thema="${s.thema}">
+            <div class="keuze-sier" aria-hidden="true"></div>
+            <h2>${e(s.naam)}</h2><p class="titel">${e(titel)}</p><p>${e(s.sub)}</p>
+            <p class="voortgang">${klaar ? `${klaar} van 5 onderdelen gespeeld` : 'Nog niet begonnen'}</p>
+            <div class="rij"><button class="knop primair groot" data-act="speel" data-spel="${id}">Spelen</button><button class="knop" data-act="bereid" data-spel="${id}">Voorbereiden</button></div>
+          </section>`;
+        }).join('')}</div>
+        <p class="klein">Alles wordt bewaard in deze browser op dit apparaat. Maak via Voorbereiden → Back-up een kopie.</p>
+      </main>`;
+    },
+    act: {
+      speel(el) { FQ.laad(el.dataset.spel); FQ.ga('lobby'); },
+      bereid(el) { FQ.laad(el.dataset.spel); FQ.ga('beheer'); },
+    },
+  };
+
+  /* ---------- Lobby: bord + stand + onderdelen ---------- */
+  const STATUS = { open: 'Nog spelen', bezig: 'Bezig', klaar: 'Gespeeld' };
+  FQ.balk = (titel, links = '', rechts = '') => `<header class="balk">${links}<h1>${e(titel)}</h1><div class="acties">${rechts}<button class="knop stil" data-act="geluid">${FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'}</button><button class="knop stil" data-act="volledig">Volledig scherm</button></div></header>`;
+
+  FQ.views.lobby = {
+    render() {
+      const sc = FQ.scores(), teams = [...FQ.inh.teams].sort((a, b) => sc[b.id] - sc[a.id]);
+      const alles = FQ.st.rondes.every((r) => r.status === 'klaar');
+      const volgende = FQ.st.rondes.findIndex((r) => r.status !== 'klaar');
+      FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel, '<button class="knop stil" data-act="home">← Menu</button>', '<button class="knop stil" data-act="correctie">Punten aanpassen</button><button class="knop stil" data-act="beheer">Voorbereiden</button>')}
+      <main class="lobby">
+        <div class="bordvak">${FQ.bord.html()}</div>
+        <aside class="stand">
+          <h2>Stand</h2>
+          <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><small>${e(t.leden.join(', '))}</small></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}</span></li>`).join('')}</ol>
+          ${alles ? '<button class="knop primair groot" data-act="einde">Eindstand</button>' : volgende >= 0 ? `<button class="knop primair groot" data-act="ronde" data-i="${volgende}">Naar onderdeel ${volgende + 1}</button>` : ''}
+        </aside>
+        <nav class="rondes" aria-label="Onderdelen">${FQ.inh.rondes.map((r, i) => `<button class="ronde-tegel ${FQ.st.rondes[i].status}" data-act="ronde" data-i="${i}"><span class="nr">${i + 1}</span><b>${e(r.titel)}</b><small>${STATUS[FQ.st.rondes[i].status]}</small></button>`).join('')}</nav>
+      </main>`;
+      const bord = $('.bord');
+      FQ.vulAfbeeldingen(bord);
+      FQ.bord.plaats(bord, FQ.st.getoond);
+      this.loop(bord, sc);
+    },
+    async loop(bord, sc) {
+      const van = { ...FQ.st.getoond };
+      if (!FQ.inh.teams.some((t) => (van[t.id] || 0) !== Math.max(0, Math.min(100, sc[t.id])))) return;
+      await FQ.wacht(700);
+      const doel = {};
+      FQ.inh.teams.forEach((t) => (doel[t.id] = Math.max(0, Math.min(100, sc[t.id]))));
+      await FQ.bord.animeer(bord, van, doel);
+      if (!bord.isConnected) return;
+      FQ.st.getoond = doel;
+      FQ.bewaar();
+      FQ.flip(() => {
+        const ol = $('.stand ol');
+        [...ol.children].sort((a, b) => doel[b.dataset.flip] - doel[a.dataset.flip]).forEach((li) => ol.append(li));
+        ol.querySelectorAll('[data-score]').forEach((s) => (s.textContent = doel[s.dataset.score]));
+      });
+    },
+    act: {
+      ronde(el) { FQ.ga('intro', Number(el.dataset.i)); },
+      correctie() { FQ.ga('correctie'); },
+      einde() { FQ.ga('einde'); },
+    },
+    toets(ev) {
+      if (ev.key === 'f') FQ.globaal.volledig();
+    },
+  };
+
+  /* ---------- Punten handmatig aanpassen ---------- */
+  FQ.views.correctie = {
+    render() {
+      const sc = FQ.scores(), log = FQ.st.log.slice(-12).reverse();
+      FQ.app.innerHTML = `${FQ.balk('Punten aanpassen', '<button class="knop stil" data-act="lobby">← Bord</button>')}
+      <main class="smal">
+        <p>Hier pas je de stand aan als er iets misging. Elke wijziging staat in de lijst hieronder en kun je weer weghalen.</p>
+        <div class="corr">${FQ.inh.teams.map((t) => `<div class="corr-rij">${FQ.chip(t)}<b class="groot-getal">${sc[t.id]}</b><div class="rij">${[-5, -1, 1, 5].map((n) => `<button class="knop" data-act="pas" data-team="${e(t.id)}" data-n="${n}">${n > 0 ? '+' + n : n}</button>`).join('')}</div></div>`).join('')}</div>
+        <h2>Laatste wijzigingen</h2>
+        ${log.length ? `<ul class="log">${log.map((l) => `<li>${FQ.chip(FQ.team(l.team))} <b>${l.punten > 0 ? '+' : ''}${l.punten}</b> <span>${e(l.reden)}</span><button class="knop stil klein" data-act="logweg" data-t="${l.t}">Weghalen</button></li>`).join('')}</ul>` : '<p class="klein">Nog geen punten gegeven.</p>'}
+      </main>`;
+    },
+    act: {
+      pas(el) {
+        FQ.geefPunten(-1, el.dataset.team, Number(el.dataset.n), 'Handmatig aangepast');
+        this.render();
+      },
+      logweg(el) {
+        const i = FQ.st.log.findIndex((l) => String(l.t) === el.dataset.t);
+        if (i >= 0) FQ.st.log.splice(i, 1);
+        FQ.bewaar();
+        this.render();
+      },
+    },
+  };
+
+  /* ---------- Intro van een onderdeel ---------- */
+  FQ.views.intro = {
+    render(i) {
+      if (i !== undefined) this.i = i;
+      const r = FQ.inh.rondes[this.i], s = FQ.st.rondes[this.i], R = FQ.rondes[r.type];
+      const waarsch = R.check ? R.check(r) : [];
+      FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel, '<button class="knop stil" data-act="lobby">← Bord</button>')}
+      <main class="intro">
+        <p class="boven">Onderdeel ${this.i + 1} van 5</p>
+        <h1>${e(r.titel)}</h1>
+        <div class="uitleg">${R.uitleg(r)}</div>
+        ${waarsch.length ? `<ul class="waarsch">${waarsch.map((w) => `<li>${e(w)}</li>`).join('')}</ul>` : ''}
+        <div class="rij">
+          ${s.status === 'open' ? '<button class="knop primair groot" data-act="begin">Start <kbd>spatie</kbd></button>' : ''}
+          ${s.status === 'bezig' ? '<button class="knop primair groot" data-act="verder">Verder spelen <kbd>spatie</kbd></button><button class="knop" data-act="opnieuw">Opnieuw beginnen</button>' : ''}
+          ${s.status === 'klaar' ? '<p>Dit onderdeel is al gespeeld.</p><button class="knop" data-act="opnieuw">Opnieuw spelen</button>' : ''}
+        </div>
+      </main>`;
+    },
+    act: {
+      begin() {
+        const r = FQ.inh.rondes[this.i];
+        FQ.st.rondes[this.i] = { status: 'bezig', data: FQ.rondes[r.type].begin(r) };
+        FQ.bewaar();
+        FQ.ga('r_' + r.type, this.i);
+      },
+      verder() {
+        const r = FQ.inh.rondes[this.i];
+        if (!FQ.st.rondes[this.i].data) FQ.st.rondes[this.i].data = FQ.rondes[r.type].begin(r);
+        FQ.ga('r_' + r.type, this.i);
+      },
+      async opnieuw() {
+        const ok = await FQ.vraag('Opnieuw beginnen? De punten die in dit onderdeel zijn verdiend, worden weggehaald.', { ja: 'Opnieuw beginnen', gevaar: true });
+        if (!ok) return;
+        FQ.wisRondePunten(this.i);
+        this.act.begin.call(this);
+      },
+    },
+    toets(ev) {
+      if (ev.key === ' ' || ev.key === 'Enter') {
+        ev.preventDefault();
+        const s = FQ.st.rondes[this.i].status;
+        if (s === 'open') this.act.begin.call(this);
+        else if (s === 'bezig') this.act.verder.call(this);
+      }
+    },
+  };
+
+  /* ---------- Uitslag van een onderdeel ---------- */
+  FQ.rondeKlaar = (i) => {
+    FQ.st.rondes[i].status = 'klaar';
+    FQ.bewaar();
+    FQ.ga('uitslag', i);
+  };
+  FQ.views.uitslag = {
+    render(i) {
+      if (i !== undefined) this.i = i;
+      const p = FQ.scores(this.i), teams = [...FQ.inh.teams].sort((a, b) => p[b.id] - p[a.id]);
+      FQ.geluid.fanfare();
+      FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel)}
+      <main class="intro">
+        <p class="boven">Onderdeel ${this.i + 1} is klaar</p>
+        <h1>${e(FQ.inh.rondes[this.i].titel)}</h1>
+        <div class="uitslag">${teams.map((t) => `<div class="uit-team" style="--k:${e(t.kleur)}"><b>${e(t.naam)}</b><span>+${p[t.id]}</span><small>vakjes vooruit</small></div>`).join('')}</div>
+        <button class="knop primair groot" data-act="lobby">Naar het bord <kbd>spatie</kbd></button>
+      </main>`;
+    },
+    toets(ev) {
+      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); FQ.ga('lobby'); }
+    },
+  };
+
+  /* ---------- Eindstand ---------- */
+  FQ.views.einde = {
+    render() {
+      const sc = FQ.scores(), teams = [...FQ.inh.teams].sort((a, b) => sc[b.id] - sc[a.id]);
+      let plek = 0, vorige = null;
+      const rij = teams.map((t, n) => {
+        if (sc[t.id] !== vorige) { plek = n + 1; vorige = sc[t.id]; }
+        return { t, plek };
+      });
+      FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel, '<button class="knop stil" data-act="lobby">← Bord</button>')}
+      <main class="einde">
+        <p class="boven">Eindstand</p>
+        <h1>${e(rij.filter((x) => x.plek === 1).map((x) => x.t.naam).join(' en '))} ${rij.filter((x) => x.plek === 1).length > 1 ? 'winnen samen' : 'wint'}!</h1>
+        <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.min(100, sc[t.id])}${sc[t.id] > 100 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
+      </main>`;
+      FQ.geluid.fanfare();
+      FQ.konfetti();
+    },
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    FQ.app = $('#app');
+    const q = new URLSearchParams(location.search);
+    if (q.get('spel') && FQ.SPELLEN[q.get('spel')]) {
+      FQ.laad(q.get('spel'));
+      FQ.ga('lobby');
+    } else FQ.ga('start');
+  });
+})();

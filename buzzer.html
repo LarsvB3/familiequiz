@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101826">
+<title>Buzzer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;800&display=swap">
+<style>
+  :root { --k: #f4c247; color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #101826; color: #f6f3ee; font: 18px/1.4 Nunito, system-ui, sans-serif; overscroll-behavior: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: max(1.2rem, env(safe-area-inset-top)) 1.2rem max(1.2rem, env(safe-area-inset-bottom)); text-align: center; }
+  h1 { font: 700 2rem Fredoka, sans-serif; margin: 0; }
+  p { margin: 0; }
+  .klein { font-size: .85rem; opacity: .75; }
+  .spelers { display: flex; flex-direction: column; gap: .6rem; width: min(100%, 24rem); }
+  .speler { min-height: 56px; border-radius: 1rem; border: 0; background: var(--k); color: #fff; font: 700 1.3rem Fredoka, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .speler small { display: block; font: 600 .8rem Nunito, sans-serif; opacity: .9; }
+  .speler:disabled { opacity: .3; }
+  .knopje { min-height: 44px; border-radius: 999px; border: 2px solid rgba(255,255,255,.25); background: transparent; color: inherit; font: 800 .95rem Nunito, sans-serif; padding: .4rem 1.2rem; }
+  #buzz { width: min(78vw, 58vh); aspect-ratio: 1; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--k) 70%, #fff), var(--k) 55%, color-mix(in srgb, var(--k) 70%, #000)); color: #fff; font: 700 clamp(2rem, 11vw, 3.6rem) Fredoka, sans-serif; text-shadow: 0 2px 4px rgba(0,0,0,.4); box-shadow: 0 1.2rem 0 color-mix(in srgb, var(--k) 55%, #000), 0 1.5rem 2.5rem rgba(0,0,0,.5); transition: transform .06s, box-shadow .06s, filter .2s; }
+  #buzz:active:not(:disabled), #buzz.ingedrukt { transform: translateY(1rem); box-shadow: 0 .2rem 0 color-mix(in srgb, var(--k) 55%, #000), 0 .5rem 1rem rgba(0,0,0,.5); }
+  #buzz:disabled { filter: grayscale(.85) brightness(.6); }
+  #status { font: 700 1.6rem Fredoka, sans-serif; min-height: 2.2em; display: grid; place-items: center; }
+  .jij #status { color: #6fe39b; }
+  .jij #buzz:disabled { filter: none; box-shadow: 0 0 0 .6rem #6fe39b, 0 1.2rem 0 color-mix(in srgb, var(--k) 55%, #000); }
+  input { font-size: 22px; text-align: center; text-transform: uppercase; letter-spacing: .3em; width: 9em; min-height: 52px; border-radius: .8rem; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; }
+  .verborgen { display: none !important; }
+</style>
+</head>
+<body>
+<main id="scherm">
+  <h1>Buzzer</h1>
+  <p id="bericht">Verbinden…</p>
+</main>
+<script src="lib/peerjs.min.js"></script>
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const scherm = $('#scherm');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const opslag = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let apparaat = opslag.get('fq.apparaat');
+  if (!apparaat) { apparaat = Math.random().toString(36).slice(2, 12); opslag.set('fq.apparaat', apparaat); }
+
+  let code = (location.hash.slice(1) || '').toUpperCase().replace(/[^A-Z]/g, '');
+  let peer = null, conn = null, staat = null, offset = 0, besteRtt = Infinity, gedrukt = null, wisselen = false, wakeLock = null;
+
+  const q = new URLSearchParams(location.search), opties = { debug: 0 };
+  if (q.get('peerhost')) { opties.host = q.get('peerhost'); opties.port = Number(q.get('peerport') || 443); opties.path = q.get('peerpath') || '/'; opties.secure = q.get('peersecure') !== '0'; }
+
+  function vraagCode(tekst) {
+    scherm.innerHTML = `<h1>Buzzer</h1><p>${esc(tekst || 'Vul de code in die op de tv staat.')}</p><input id="code" maxlength="4" autocomplete="off" value="${esc(code)}"><button class="knopje" id="ok">Verbinden</button>`;
+    $('#ok').onclick = () => { code = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (code.length === 4) { location.hash = code; verbind(); } };
+  }
+
+  function bericht(t, sub) {
+    scherm.innerHTML = `<h1>Buzzer</h1><p>${esc(t)}</p>${sub ? `<p class="klein">${esc(sub)}</p>` : ''}`;
+  }
+
+  function verbind() {
+    if (code.length !== 4) return vraagCode();
+    const Peer = window.Peer || (window.peerjs && window.peerjs.Peer);
+    if (!Peer) return bericht('De buzzer kon niet laden.', 'Controleer de internetverbinding en herlaad de pagina.');
+    if (!staat) bericht('Verbinden met het spel…', 'Code ' + code);
+    if (!peer || peer.destroyed) {
+      peer = new Peer(opties);
+      peer.on('open', maakVerbinding);
+      peer.on('error', (e) => {
+        if (e.type === 'peer-unavailable') { bericht('Het spel is niet gevonden.', 'Staat de finale open op de tv? Opnieuw proberen…'); setTimeout(maakVerbinding, 3000); }
+        else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { peer.destroy(); setTimeout(verbind, 3000); }
+      });
+      peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 1500); });
+    } else maakVerbinding();
+  }
+
+  function maakVerbinding() {
+    if (conn && conn.open) return;
+    conn = peer.connect('fq-' + code, { reliable: true, serialization: 'json' });
+    conn.on('open', () => { conn.send({ t: 'hallo', id: apparaat }); synchroniseer(); });
+    conn.on('data', ontvang);
+    conn.on('close', () => { staat = null; bericht('Verbinding kwijt…', 'Opnieuw verbinden'); setTimeout(maakVerbinding, 1500); });
+  }
+
+  // Klok gelijk zetten met de tv, zodat de snelste druk eerlijk wint.
+  function synchroniseer() {
+    let n = 0;
+    const iv = setInterval(() => {
+      if (!conn || !conn.open || n++ > 8) { clearInterval(iv); return; }
+      conn.send({ t: 'ping', c: Date.now() });
+    }, 250);
+  }
+  setInterval(() => conn && conn.open && conn.send({ t: 'ping', c: Date.now() }), 5000);
+
+  function ontvang(d) {
+    if (!d || typeof d !== 'object') return;
+    if (d.t === 'pong') {
+      const nu = Date.now(), rtt = nu - d.c;
+      if (rtt <= besteRtt * 1.5 || rtt < 40) { besteRtt = Math.min(besteRtt, rtt); offset = d.h - (d.c + rtt / 2); }
+      return;
+    }
+    if (d.t === 'staat') {
+      const vorig = staat;
+      staat = d;
+      if (!vorig || vorig.vraag !== d.vraag || d.fase === 'open' && vorig.fase !== 'open') gedrukt = null;
+      teken();
+    }
+  }
+
+  function teken() {
+    const s = staat;
+    if (!s) return;
+    const mijn = s.spelers.find((p) => p.id === s.mijn);
+    if (!mijn || wisselen) {
+      if (!s.spelers.length) return bericht('Verbonden!', 'Wacht tot de finale klaarstaat op de tv.');
+      scherm.innerHTML = `<h1>Wie ben jij?</h1><div class="spelers">${s.spelers.map((p) => `<button class="speler" style="--k:${esc(p.kleur)}" data-id="${esc(p.id)}" ${s.bezet.includes(p.id) && p.id !== s.mijn ? 'disabled' : ''}>${esc(p.naam)}<small>${esc(p.team)}</small></button>`).join('')}</div><p class="klein">Grijze namen zijn al door een andere telefoon gekozen.</p>`;
+      scherm.querySelectorAll('.speler').forEach((b) => (b.onclick = () => { wisselen = false; conn.send({ t: 'kies', speler: b.dataset.id }); vraagWakker(); }));
+      return;
+    }
+    document.documentElement.style.setProperty('--k', mijn.kleur);
+    const actief = s.actief.includes(mijn.id), geblokt = s.geblokt.includes(mijn.id);
+    let st, aan = false;
+    if (!actief && s.fase !== 'wacht') st = 'Je bent afgevallen';
+    else if (s.fase === 'open' && !geblokt && !gedrukt) { st = 'Druk!'; aan = true; }
+    else if (s.fase === 'open' && gedrukt) st = 'Gedrukt…';
+    else if (s.fase === 'open' && geblokt) st = 'Even niet: je had het fout';
+    else if (s.fase === 'dicht' && s.winnaar === mijn.id) st = 'Jij mag antwoorden!';
+    else if (s.fase === 'dicht' && s.winnaar) st = (s.spelers.find((p) => p.id === s.winnaar)?.naam || 'Iemand') + ' was sneller';
+    else if (s.fase === 'dicht') st = 'Wacht op de volgende vraag';
+    else st = 'Wacht op de vraag';
+    scherm.className = s.winnaar === mijn.id && s.fase === 'dicht' ? 'jij' : '';
+    scherm.innerHTML = `<p><b>${esc(mijn.naam)}</b> · ${esc(mijn.team)}</p><div id="status">${esc(st)}</div>
+      <button id="buzz" ${aan ? '' : 'disabled'} aria-label="Buzzer">${aan ? 'BUZZ' : ''}</button>
+      <button class="knopje" id="wissel">Andere naam kiezen</button>`;
+    const b = $('#buzz');
+    b.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      if (b.disabled) return;
+      gedrukt = Date.now();
+      conn.send({ t: 'buzz', ht: gedrukt + offset });
+      if (navigator.vibrate) navigator.vibrate(60);
+      b.classList.add('ingedrukt');
+      b.disabled = true;
+      $('#status').textContent = 'Gedrukt…';
+    });
+    $('#wissel').onclick = () => { wisselen = true; teken(); };
+    if (s.fase === 'dicht' && s.winnaar === mijn.id && navigator.vibrate) navigator.vibrate([100, 60, 100]);
+  }
+
+  async function vraagWakker() {
+    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { vraagWakker(); if (!conn || !conn.open) verbind(); } });
+  window.addEventListener('hashchange', () => { code = location.hash.slice(1).toUpperCase(); verbind(); });
+
+  if (code.length === 4) verbind(); else vraagCode();
+}
+</script>
+</body>
+</html>
