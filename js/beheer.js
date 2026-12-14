@@ -325,11 +325,7 @@
       },
       async resetStand() {
         if (!(await FQ.vraag('Alle punten weghalen en opnieuw beginnen met het spel?', { ja: 'Op nul zetten', gevaar: true }))) return;
-        const code = FQ.st.code, tel = FQ.st.telefoons;
-        FQ.st = FQ.leegStaat();
-        FQ.st.code = code;
-        FQ.st.telefoons = tel;
-        FQ.bewaar();
+        FQ.wisVoortgang();
         FQ.melding('De spelstand staat op nul.');
       },
       async voorbeeld() {

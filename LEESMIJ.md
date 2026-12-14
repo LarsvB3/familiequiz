@@ -35,6 +35,11 @@ Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door j
 
 Na de update van december zijn je eigen woorden en namen (onderdeel 1 en 2) bewaard. Een kopie van je oude inhoud staat in de browser onder `fq.inhoud.<spel>.voor-update`.
 
+## Testen en opnieuw beginnen
+
+- **Testen** (op het startscherm): speel elk onderdeel los, met nep-woorden en nep-vragen, zodat je niets van de echte inhoud ziet. Niets wordt bewaard; je echte spel blijft zoals het was. Met *Test stoppen* of *← Menu* ga je terug.
+- **Voortgang wissen** (op het startscherm en bij het bord): haalt alle punten en gespeelde onderdelen weg. Teams, woorden, vragen en het bord blijven staan.
+
 ## Online zetten (nodig voor de telefoonbuzzers)
 
 De onderdelen 1 en 2 werken ook als je `index.html` gewoon opent. Voor onderdeel 3, 4 en de finale moeten telefoons de telefoonpagina kunnen openen; daarvoor moet de map online staan. Gratis opties:

@@ -189,6 +189,7 @@
   FQ.views.start = {
     render() {
       FQ.net.stop();
+      FQ.stopTest();
       document.documentElement.dataset.thema = 'start';
       document.title = 'Familiequiz';
       FQ.app.innerHTML = `<main class="startscherm">
@@ -199,8 +200,9 @@
           return `<section class="keuze" data-thema="${s.thema}">
             <div class="keuze-sier" aria-hidden="true"></div>
             <h2>${e(s.naam)}</h2><p class="titel">${e(titel)}</p><p>${e(s.sub)}</p>
-            <p class="voortgang">${klaar ? `${klaar} van 5 onderdelen gespeeld` : 'Nog niet begonnen'}</p>
-            <div class="rij"><button class="knop primair groot" data-act="speel" data-spel="${id}">Spelen</button><button class="knop" data-act="bereid" data-spel="${id}">Voorbereiden</button></div>
+            <p class="voortgang">${klaar ? `${klaar} van 5 onderdelen gespeeld` : FQ.heeftVoortgang(st) ? 'Begonnen' : 'Nog niet begonnen'}</p>
+            <div class="rij"><button class="knop primair groot" data-act="speel" data-spel="${id}">Spelen</button><button class="knop" data-act="bereid" data-spel="${id}">Voorbereiden</button><button class="knop" data-act="test" data-spel="${id}">Testen</button></div>
+            ${FQ.heeftVoortgang(st) ? `<button class="knop stil klein" data-act="wis" data-spel="${id}">Voortgang wissen</button>` : ''}
           </section>`;
         }).join('')}</div>
         <p class="klein">Alles wordt bewaard in deze browser op dit apparaat. Maak via Voorbereiden → Back-up een kopie.</p>
@@ -209,6 +211,13 @@
     act: {
       speel(el) { FQ.laad(el.dataset.spel); FQ.ga('lobby'); },
       bereid(el) { FQ.laad(el.dataset.spel); FQ.ga('beheer'); },
+      test(el) { FQ.laad(el.dataset.spel); FQ.startTest(); FQ.ga('lobby'); },
+      async wis(el) {
+        if (!(await FQ.vraag('Alle voortgang van dit spel wissen? Punten en gespeelde onderdelen gaan weg. Wat je hebt voorbereid (teams, woorden, vragen, bord) blijft staan.', { ja: 'Voortgang wissen', gevaar: true }))) return;
+        FQ.wisVoortgang(el.dataset.spel);
+        FQ.melding('De voortgang is gewist.');
+        this.render();
+      },
     },
   };
 
@@ -221,7 +230,11 @@
       const sc = FQ.scores(), teams = [...FQ.inh.teams].sort((a, b) => sc[b.id] - sc[a.id]);
       const alles = FQ.st.rondes.every((r) => r.status === 'klaar');
       const volgende = FQ.st.rondes.findIndex((r) => r.status !== 'klaar');
-      FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel, '<button class="knop stil" data-act="home">← Menu</button>', '<button class="knop stil" data-act="correctie">Punten aanpassen</button><button class="knop stil" data-act="beheer">Voorbereiden</button>')}
+      const knoppen = FQ.test
+        ? '<button class="knop" data-act="stopTest">Test stoppen</button>'
+        : `<button class="knop stil" data-act="correctie">Punten aanpassen</button>${FQ.heeftVoortgang(FQ.st) ? '<button class="knop stil" data-act="wis">Voortgang wissen</button>' : ''}<button class="knop stil" data-act="beheer">Voorbereiden</button>`;
+      FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel, '<button class="knop stil" data-act="home">← Menu</button>', knoppen)}
+      ${FQ.test ? '<p class="testuitleg">Testmodus: klik een onderdeel aan om het los te proberen. Je ziet nep-woorden en nep-vragen, zodat er niets wordt verklapt. Punten en voortgang worden niet bewaard; je echte spel blijft zoals het was.</p>' : ''}
       <main class="lobby">
         <div class="bordvak">${FQ.bord.html()}</div>
         <aside class="stand">
@@ -253,7 +266,18 @@
       });
     },
     act: {
-      ronde(el) { FQ.ga('intro', Number(el.dataset.i)); },
+      ronde(el) {
+        const i = Number(el.dataset.i);
+        if (FQ.test) { FQ.wisRondePunten(i); FQ.st.rondes[i] = { status: 'open', data: null }; }
+        FQ.ga('intro', i);
+      },
+      stopTest() { FQ.stopTest(); FQ.ga('lobby'); },
+      async wis() {
+        if (!(await FQ.vraag('Alle voortgang wissen? Punten en gespeelde onderdelen gaan weg. Wat je hebt voorbereid (teams, woorden, vragen, bord) blijft staan.', { ja: 'Voortgang wissen', gevaar: true }))) return;
+        FQ.wisVoortgang();
+        FQ.melding('De voortgang is gewist.');
+        this.render();
+      },
       correctie() { FQ.ga('correctie'); },
       einde() { FQ.ga('einde'); },
     },

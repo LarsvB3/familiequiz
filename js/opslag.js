@@ -159,6 +159,8 @@
   };
 
   FQ.laad = (spel) => {
+    FQ.test = false;
+    document.body.classList.remove('testmodus');
     FQ.spel = spel;
     const opgeslagen = FQ.ls.get('fq.inhoud.' + spel);
     FQ.inh = FQ.normaliseer(opgeslagen || FQ.voorbeeld(spel), spel);
@@ -177,9 +179,60 @@
   };
   FQ.bewaar = () => {
     if (!FQ.spel) return;
+    if (FQ.test) return;
     FQ.ls.set('fq.inhoud.' + FQ.spel, FQ.inh);
     FQ.ls.set('fq.staat.' + FQ.spel, FQ.st);
   };
+
+  /* Nep-inhoud voor de testmodus, zodat je niets van de echte woorden en vragen ziet. */
+  const reeks = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
+  FQ.testInhoud = (inh) => {
+    const t = FQ.kopie(inh);
+    t.rondes.forEach((r) => {
+      const woord = r.type === 'wieishet' ? 'Testpersoon' : 'Testwoord';
+      Object.keys(r.pools || {}).forEach((k) => (r.pools[k] = reeks(60, (n) => `${woord} ${k === 'reserve' ? 'R' : k.toUpperCase()}-${n}`)));
+      if (r.type === 'categorie') r.vragen = reeks(8, (n) => `Testcategorie ${n} | ${reeks(10 + n * 2, (m) => `Antwoord ${m}`).join('; ')}`);
+      else if (r.type === 'imposter') r.vragen = reeks(20, (n) => `Testvraag ${n} voor de groep | Testvraag ${n} voor de imposter`);
+      else if (r.type === 'finale') r.vragen = reeks(80, (n) => `Testvraag ${n}: hoeveel is ${n} + ${n}? | ${n * 2}`);
+      else if (Array.isArray(r.vragen) && r.vragen.length) r.vragen = r.vragen.map((_, i) => `Testvraag ${i + 1} | Antwoord ${i + 1}`);
+      if (Array.isArray(r.categorieen)) r.categorieen = r.categorieen.map((c, i) => ({ ...c, naam: c.naam !== undefined ? `Testcategorie ${i + 1}` : c.naam }));
+    });
+    return t;
+  };
+
+  /* Testmodus: een lege, tijdelijke spelstand die nergens wordt bewaard. */
+  FQ.test = false;
+  const leegMetTelefoons = (oud) => {
+    const st = FQ.leegStaat();
+    st.code = oud.code;
+    st.telefoons = { ...oud.telefoons };
+    return st;
+  };
+  FQ.startTest = () => {
+    FQ.test = true;
+    FQ.inh = FQ.testInhoud(FQ.inh);
+    FQ.st = leegMetTelefoons(FQ.st);
+    document.body.classList.add('testmodus');
+  };
+  FQ.stopTest = () => {
+    if (!FQ.test) return;
+    const tel = FQ.st.telefoons;
+    FQ.test = false;
+    document.body.classList.remove('testmodus');
+    FQ.inh = FQ.normaliseer(FQ.ls.get('fq.inhoud.' + FQ.spel) || FQ.voorbeeld(FQ.spel), FQ.spel);
+    FQ.st = normaliseerStaat(FQ.ls.get('fq.staat.' + FQ.spel));
+    FQ.st.telefoons = { ...FQ.st.telefoons, ...tel };
+    FQ.bewaar();
+  };
+  /* Wist alle voortgang (punten, gespeelde onderdelen); de voorbereide inhoud blijft. */
+  FQ.wisVoortgang = (spel = FQ.spel) => {
+    const eigen = spel === FQ.spel && FQ.st;
+    const oud = eigen && !FQ.test ? FQ.st : FQ.staatVan(spel);
+    const st = leegMetTelefoons(oud);
+    FQ.ls.set('fq.staat.' + spel, st);
+    if (eigen && !FQ.test) FQ.st = st;
+  };
+  FQ.heeftVoortgang = (st) => st.log.length > 0 || st.rondes.some((r) => r.status !== 'open');
   FQ.staatVan = (spel) => normaliseerStaat(FQ.ls.get('fq.staat.' + spel));
 
   FQ.team = (id) => FQ.inh.teams.find((t) => t.id === id) || { id, naam: '?', kleur: '#888', leden: [] };
