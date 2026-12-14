@@ -326,6 +326,68 @@ body.testmodus::before { content: 'TESTMODUS · niets wordt bewaard'; position: 
 .testuitleg { margin: .6rem 1.2rem 0; padding: .5rem .9rem; border-radius: .7rem; background: rgba(245,197,66,.15); border: 1px solid rgba(245,197,66,.5); font-size: .95rem; }
 .keuze > .knop.klein { margin-top: .6rem; align-self: flex-start; padding-left: 0; }
 
+
+/* Poppetjes */
+.ava { padding: 0; width: 2.2rem; height: 2.2rem; object-fit: contain; flex: none; vertical-align: middle; filter: drop-shadow(0 .15rem .25rem rgba(0,0,0,.35)); }
+.ava.leeg { display: inline-grid; place-items: center; border-radius: 50%; background: var(--k); color: #fff; font: 700 1rem Fredoka, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.35); filter: none; box-shadow: 0 0 0 .12rem rgba(255,255,255,.6); }
+.ava.leeg { line-height: 1; }
+.ava.klein { width: 1.6rem; height: 1.6rem; font-size: .75rem; margin-right: .3rem; }
+.ava.middel { width: 4rem; height: 4rem; font-size: 1.6rem; }
+.ava.groot { width: 8rem; height: 8rem; font-size: 3.4rem; display: block; margin: 0 auto .3rem; }
+.ava.leeg.groot { display: grid; }
+.avarij { display: flex; flex-wrap: wrap; gap: .15rem; margin-top: .2rem; }
+.avarij > span { display: inline-flex; }
+.avarij .ava.klein { margin: 0; }
+.spchip { display: inline-flex; align-items: center; }
+.balk h1 .ava.klein, .info .ava.klein { margin-right: 0; }
+.ladder .ava { margin-right: .2rem; }
+.bieder .ava.groot { width: 6rem; height: 6rem; }
+.avakeuzes { display: grid; gap: .4rem; margin: .4rem 0; }
+.avakeuze { display: flex; align-items: center; gap: .6rem; background: rgba(0,0,0,.15); border-radius: .8rem; padding: .3rem .6rem; }
+.avakeuze > span:not(.ava) { flex: 1; font-weight: 700; }
+.podium .avarij { justify-content: center; }
+
+/* Shotvakjes op het bord */
+.vak.vijf { background: #ff7a45; color: #fff; }
+.vak.vijftig { background: #e0283c; color: #fff; box-shadow: 0 0 0 .35cqw rgba(255,255,255,.8), 0 0 2cqw #e0283c; width: 4cqw; height: 4cqw; }
+.stand .shotlegenda li { display: flex; align-items: flex-start; background: none; border: 0; padding: 0; gap: 0; }
+.shotlegenda i { flex: none; margin-top: .1rem; }
+.shotlegenda { list-style: none; margin: 0; padding: 0; font-size: .78rem; display: grid; gap: .25rem; opacity: .9; }
+.shotlegenda i { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; margin-right: .45rem; vertical-align: -.1rem; }
+.shotlegenda .vak5 { background: #ff7a45; } .shotlegenda .vak10 { background: var(--accent); } .shotlegenda .vak50 { background: #e0283c; box-shadow: 0 0 0 2px #fff; }
+
+/* Shot-alarm */
+.alarm { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; color: #fff; background: #1a0508; animation: alarmflits .5s steps(1) infinite, alarmin .35s ease-out; }
+.alarm.weg { animation: alarmuit .3s forwards; }
+@keyframes alarmflits { 0% { background: #3a0610; } 50% { background: #0b0d2a; } }
+@keyframes alarmin { from { transform: scale(1.15); opacity: 0; } }
+@keyframes alarmuit { to { opacity: 0; transform: scale(.96); } }
+.zwaai { position: absolute; top: -40vmax; width: 80vmax; height: 80vmax; border-radius: 50%; opacity: .55; mix-blend-mode: screen; animation: zwaai 1s linear infinite; pointer-events: none; }
+.zwaai.links { left: -40vmax; background: conic-gradient(from 0deg, rgba(255,30,50,.95), transparent 22%, transparent 50%, rgba(255,30,50,.95) 58%, transparent 80%); }
+.zwaai.rechts { right: -40vmax; background: conic-gradient(from 90deg, rgba(40,90,255,.95), transparent 22%, transparent 50%, rgba(40,90,255,.95) 58%, transparent 80%); animation-direction: reverse; }
+@keyframes zwaai { to { transform: rotate(360deg); } }
+.alarm-inhoud { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .8rem; padding: 2rem; max-width: 70rem; }
+.alarm h1 { font: 700 clamp(4rem, 12vw, 10rem) / .95 Fredoka, sans-serif; margin: 0; color: #fff; text-shadow: 0 0 1.5rem #ff2a3c, 0 .4rem 0 #7a0715; animation: schud .25s infinite, pomp .9s ease-in-out infinite; }
+.alarm.iedereen h1 { font-size: clamp(3rem, 9vw, 8rem); }
+@keyframes schud { 0%, 100% { translate: 0 0; } 25% { translate: -4px 2px; } 50% { translate: 3px -2px; } 75% { translate: -2px -3px; } }
+@keyframes pomp { 50% { scale: 1.07; } }
+.alarm .regel { font-size: clamp(1.2rem, 2.4vw, 2rem); max-width: 50rem; margin: 0; }
+.alarm .regel b { color: var(--accent); }
+.alarm .vakje { margin: 0; padding: .3rem 1rem; border-radius: 999px; background: var(--k); font-weight: 800; letter-spacing: .05em; text-transform: uppercase; box-shadow: 0 0 0 .2rem rgba(255,255,255,.7); }
+.alarm .avarij.groot { justify-content: center; gap: .8rem; }
+.alarm .avarij.groot > span { display: flex; flex-direction: column; align-items: center; font-weight: 700; animation: hup .6s ease-in-out infinite alternate; }
+.alarm .avarij.groot > span:nth-child(2n) { animation-delay: .3s; }
+@keyframes hup { to { transform: translateY(-.5rem); } }
+.glazen { display: flex; gap: 1rem; }
+.glas { width: 5.5rem; height: 7.5rem; animation: kantel 1.2s ease-in-out infinite alternate; }
+.glas:nth-child(2) { animation-delay: .2s; } .glas:nth-child(3) { animation-delay: .4s; }
+.glas .rand { fill: rgba(255,255,255,.15); stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+.glas .drank { fill: #ffb21e; animation: vul 1.4s ease-out forwards; }
+.glas .glans { stroke: rgba(255,255,255,.7); stroke-width: 3; stroke-linecap: round; }
+@keyframes vul { from { transform: translateY(60px); } }
+@keyframes kantel { from { rotate: -8deg; } to { rotate: 8deg; } }
+@media (prefers-reduced-motion: reduce) { .alarm, .alarm h1, .zwaai, .glas, .alarm .avarij.groot > span { animation: none; } }
+
 @media (max-width: 800px) { .tweekol, .paren li { grid-template-columns: minmax(0, 1fr); } }
 
 @media (max-width: 800px) {

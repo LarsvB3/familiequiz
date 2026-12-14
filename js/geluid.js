@@ -31,6 +31,18 @@
     fout() { this.toon(220, 0.35, 'sawtooth', 0.15, 0, 140); },
     gong() { [392, 494, 587].forEach((f) => this.toon(f, 1.2, 'sine', 0.18)); },
     buzz() { this.toon(523, 0.12, 'square', 0.15); this.toon(784, 0.3, 'square', 0.15, 0.1); },
+    /* Sirene die een paar seconden loeit; geeft een functie terug om hem te stoppen. */
+    sirene(seconden = 4) {
+      this.init();
+      let n = 0;
+      const een = () => {
+        this.toon(620, 0.45, 'sawtooth', 0.12, 0, 1250);
+        this.toon(1250, 0.45, 'square', 0.06, 0.45, 620);
+      };
+      een();
+      const iv = setInterval(() => { if (++n >= seconden * 1.1) return clearInterval(iv); een(); }, 900);
+      return () => clearInterval(iv);
+    },
     fanfare() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => this.toon(f, i === 5 ? 0.8 : 0.18, 'triangle', 0.22, i * 0.15)); },
   };
 })();

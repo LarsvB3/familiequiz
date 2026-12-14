@@ -51,7 +51,11 @@
         <div class="teamlijst">${FQ.inh.teams.map((t, i) => `<div class="teamkaart" style="--k:${e(t.kleur)}">
           <div class="rij"><input type="color" data-veld="teams.${i}.kleur" data-soort="tekst" value="${e(t.kleur)}" aria-label="Kleur"><input type="text" class="teamnaam" data-veld="teams.${i}.naam" data-soort="tekst" value="${e(t.naam)}" aria-label="Teamnaam"></div>
           <textarea rows="6" data-veld="teams.${i}.leden" data-soort="lijst" placeholder="Namen, één per regel" aria-label="Teamleden">${e(t.leden.join('\n'))}</textarea>
+          ${t.leden.length ? `<div class="avakeuzes">${t.leden.map((n) => `<div class="avakeuze">${FQ.ava(n, 'middel')}<span>${e(n)}</span>
+            <label class="knop stil klein">${FQ.heeftAva(n) ? 'Ander plaatje' : 'Poppetje kiezen'}<input type="file" accept="image/*" data-avatar="${e(n)}" hidden></label>
+            ${FQ.heeftAva(n) ? `<button class="knop stil klein" data-act="avaWeg" data-naam="${e(n)}">Weghalen</button>` : ''}</div>`).join('')}</div>` : ''}
           <button class="knop stil klein" data-act="teamWeg" data-i="${i}">Team verwijderen</button></div>`).join('')}</div>
+        <p class="klein">Een poppetje komt overal terug waar de naam van die speler staat, ook op de telefoons. Een PNG met doorzichtige achtergrond ziet er het mooist uit.</p>
         <button class="knop" data-act="teamErbij">Team toevoegen</button>
         <button class="knop stil" data-act="husselen">Teams willekeurig indelen</button></section>`;
     },
@@ -180,7 +184,14 @@
         return;
       }
       try {
-        if (el.matches('[data-fotos]')) {
+        if (el.matches('[data-avatar]')) {
+          const f = el.files[0];
+          if (!f) return;
+          FQ.inh.avatars[el.dataset.avatar] = await FQ.maakAvatar(f);
+          FQ.bewaar();
+          this.render();
+          FQ.melding('Poppetje toegevoegd.');
+        } else if (el.matches('[data-fotos]')) {
           const [i, ci] = el.dataset.fotos.split('.').map(Number), c = FQ.inh.rondes[i].categorieen[ci];
           FQ.melding("Foto's worden toegevoegd…");
           for (const f of el.files) c.fotos.push({ img: await FQ.img.nieuw(f), antwoord: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), fx: 50, fy: 50 });
@@ -322,6 +333,11 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      },
+      avaWeg(el) {
+        delete FQ.inh.avatars[el.dataset.naam];
+        FQ.bewaar();
+        this.render();
       },
       async resetStand() {
         if (!(await FQ.vraag('Alle punten weghalen en opnieuw beginnen met het spel?', { ja: 'Op nul zetten', gevaar: true }))) return;

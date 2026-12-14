@@ -71,7 +71,7 @@
       if (this.fase === 'klaar') {
         midden = `<div class="aankondiging" style="--k:${e(t.kleur)}">
           <p class="boven">Beurt ${d.beurt + 1} van ${beurten.length}</p>${FQ.chip(t)}
-          <h2>${e(b.lid || 'Iemand uit het team')} legt uit</h2>
+          ${FQ.ava(b.lid, 'groot')}<h2>${e(b.lid || 'Iemand uit het team')} legt uit</h2>
           <p class="draai">Raders: ga met je rug naar de tv zitten!</p>
           <button class="knop primair groot" data-act="start">Start de tijd <kbd>spatie</kbd></button></div>`;
       } else {
@@ -84,7 +84,7 @@
             : `<p class="tijdop">Tijd!</p><p>Klopt het aantal geraden woorden?</p><button class="knop primair groot" data-act="bevestig">${mv(pt, 'punt', 'punten')} geven <kbd>enter</kbd></button>`}
           </div></div>`;
       }
-      FQ.app.innerHTML = kop(this.i, `${FQ.chip(t)} <span>${e(b.lid)} legt uit</span>`) + `<main class="spel">${midden}</main>` + rondeStand(this.i);
+      FQ.app.innerHTML = kop(this.i, `${FQ.chip(t)} ${FQ.ava(b.lid, 'klein')}<span>${e(b.lid)} legt uit</span>`) + `<main class="spel">${midden}</main>` + rondeStand(this.i);
     },
     act: {
       start() {
@@ -179,7 +179,7 @@
       let midden;
       if (this.fase === 'klaar') {
         midden = `<div class="aankondiging" style="--k:${e(t.kleur)}"><p class="boven">Beurt ${d.beurt + 1} van ${beurten.length}</p>${FQ.chip(t)}
-          <h2>${e(b.lid || 'Iemand uit het team')} raadt</h2>
+          ${FQ.ava(b.lid, 'groot')}<h2>${e(b.lid || 'Iemand uit het team')} raadt</h2>
           <p class="draai">${e(b.lid || 'De rader')}: ga met je rug naar de tv staan. De rest van het team legt uit.</p>
           <button class="knop primair groot" data-act="start">Start ${FQ.fmtTijd(totaal)} <kbd>spatie</kbd></button></div>`;
       } else if (this.fase === 'loopt') {
@@ -193,7 +193,7 @@
           <div class="lijstjes">${L.geraden.map((n, k) => `<button class="tag${L.af.includes(k) ? ' af' : ''}" data-act="schrap" data-k="${k}">${e(n)}</button>`).join('') || '<p>Geen namen geraden.</p>'}</div>
           <button class="knop primair groot" data-act="bevestig">${mv(tel * s.puntPerNaam, 'punt', 'punten')} geven <kbd>enter</kbd></button></div>`;
       }
-      FQ.app.innerHTML = kop(this.i, `${FQ.chip(t)} <span>${e(b.lid)} raadt</span>`) + `<main class="spel">${midden}</main>` + rondeStand(this.i);
+      FQ.app.innerHTML = kop(this.i, `${FQ.chip(t)} ${FQ.ava(b.lid, 'klein')}<span>${e(b.lid)} raadt</span>`) + `<main class="spel">${midden}</main>` + rondeStand(this.i);
     },
     act: {
       start() {
@@ -529,10 +529,10 @@
       const ladder = () => `<ol class="ladder">${d.volgorde.map((id, n) => {
           const p = sp(id), t = FQ.team(p.team);
           return `<li data-flip="${e(id)}" style="--k:${e(t.kleur)}" class="${this.winnaar === id && this.sub !== 'vraag' ? 'aan' : ''}${(this.geblokt || []).includes(id) ? ' geblokt' : ''}">
-            <span class="plek">${n + 1}</span><span class="tn"><b>${e(p.naam)}</b><small>${e(t.naam)}</small></span>
+            <span class="plek">${n + 1}</span>${FQ.ava(p.naam)}<span class="tn"><b>${e(p.naam)}</b><small>${e(t.naam)}</small></span>
             ${d.fase === 'opzet' ? `<span class="pijlen"><button class="knop stil klein" data-act="op" data-id="${e(id)}" aria-label="Omhoog">▲</button><button class="knop stil klein" data-act="neer" data-id="${e(id)}" aria-label="Omlaag">▼</button></span>` : ''}
             <span class="bron">${verb.has(id) ? 'telefoon' : ''} <kbd>${d.spelers.indexOf(p) + 1}</kbd></span></li>`;
-        }).join('')}${Object.entries(d.plaats).filter(([id]) => !d.volgorde.includes(id)).sort((a, b) => a[1] - b[1]).map(([id, pl]) => `<li class="af" style="--k:${e(FQ.team(sp(id).team).kleur)}" data-flip="${e(id)}"><span class="plek">${pl}</span><span class="tn"><b>${e(sp(id).naam)}</b><small>afgevallen</small></span></li>`).join('')}</ol>`;
+        }).join('')}${Object.entries(d.plaats).filter(([id]) => !d.volgorde.includes(id)).sort((a, b) => a[1] - b[1]).map(([id, pl]) => `<li class="af" style="--k:${e(FQ.team(sp(id).team).kleur)}" data-flip="${e(id)}"><span class="plek">${pl}</span>${FQ.ava(sp(id).naam)}<span class="tn"><b>${e(sp(id).naam)}</b><small>afgevallen</small></span></li>`).join('')}</ol>`;
 
       let midden = '';
       if (d.fase === 'opzet') {
@@ -557,7 +557,7 @@
           <div class="vraagkop">${FQ.klokHtml(this.timer ? this.timer.rest : s.seconden * 1000, s.seconden * 1000)}<p class="boven">Vraag ${d.vraag + 1}${this.tijdIsOp ? ' · <b>tijd is op</b>' : ''}</p></div>
           <p class="vraag">${e(vr.v)}</p>
           ${this.sub === 'vraag' ? '<p class="druk">Druk op je buzzer!</p>' : ''}
-          ${w && this.sub !== 'vraag' ? `<div class="antwoorder" style="--k:${e(wt.kleur)}"><b>${e(w.naam)}</b> drukte als eerste</div>` : ''}
+          ${w && this.sub !== 'vraag' ? `<div class="antwoorder" style="--k:${e(wt.kleur)}">${FQ.ava(w.naam)}<b>${e(w.naam)}</b> drukte als eerste</div>` : ''}
           ${this.buzzes?.length > 1 && this.sub !== 'vraag' ? `<p class="klein">${this.buzzes.slice(1, 4).map((b) => `${e(sp(b.pid).naam)} +${((b.ht - t0) / 1000).toFixed(2).replace('.', ',')} s`).join(' · ')}</p>` : ''}
           ${this.toonAntwoord || this.sub === 'uitslag' ? `<p class="antwoord">${e(vr.a)}</p>` : ''}
           ${this.oordeel && this.sub === 'uitslag' ? `<p class="oordeel ${this.oordeel}">${this.oordeel === 'goed' ? 'Goed! Eén plek omhoog' : this.oordeel === 'fout' ? 'Fout, één plek omlaag' : 'Niemand'}</p>` : ''}
@@ -570,12 +570,12 @@
       } else if (d.fase === 'af') {
         const p = sp(this.afgevallen || d.laatsteAf), pl = d.plaats[p.id] || '';
         midden = `<div class="finale"><div class="links">${ladder()}</div><div class="midden-kol aankondiging" style="--k:${e(FQ.team(p.team).kleur)}">
-          <p class="boven">Einde ronde ${d.ronde}</p><h2>${e(p.naam)} valt af</h2><p>Plek ${pl} · ${mv(FQ.rondes.finale.punten(r)[pl - 1] || 0, 'punt', 'punten')} voor ${e(FQ.team(p.team).naam)}</p>
+          <p class="boven">Einde ronde ${d.ronde}</p>${FQ.ava(p.naam, 'groot')}<h2>${e(p.naam)} valt af</h2><p>Plek ${pl} · ${mv(FQ.rondes.finale.punten(r)[pl - 1] || 0, 'punt', 'punten')} voor ${e(FQ.team(p.team).naam)}</p>
           <button class="knop primair groot" data-act="volgendeRonde">Volgende ronde <kbd>spatie</kbd></button></div></div>`;
       } else if (d.fase === 'einde') {
         const pt = FQ.rondes.finale.punten(r);
         const rij = Object.entries(d.plaats).sort((a, b) => a[1] - b[1]);
-        midden = `<div class="aankondiging"><p class="boven">De finale is voorbij</p><h2>${e(sp(rij[0]?.[0]).naam)} wint de finale!</h2>
+        midden = `<div class="aankondiging"><p class="boven">De finale is voorbij</p>${FQ.ava(sp(rij[0]?.[0]).naam, 'groot')}<h2>${e(sp(rij[0]?.[0]).naam)} wint de finale!</h2>
           <ol class="podium klein-podium">${rij.map(([id, pl]) => { const p = sp(id), t = FQ.team(p.team); return `<li style="--k:${e(t.kleur)}"><span class="plek">${pl}</span><b>${e(p.naam)}</b><span class="sc">+${pt[pl - 1] || 0}</span><small>${e(t.naam)}</small></li>`; }).join('')}</ol>
           <button class="knop primair groot" data-act="afronden">Punten naar de teams <kbd>spatie</kbd></button></div>`;
       }

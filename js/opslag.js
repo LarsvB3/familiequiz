@@ -80,6 +80,7 @@
   FQ.normaliseer = (inh, spel) => {
     const d = FQ.leegInhoud(spel);
     if (!inh || typeof inh !== 'object') inh = d;
+    if (!inh.avatars || typeof inh.avatars !== 'object') inh.avatars = {};
     inh.titel = inh.titel || d.titel;
     if (!Array.isArray(inh.teams) || !inh.teams.length) inh.teams = d.teams;
     inh.teams.forEach((t, i) => {
@@ -240,6 +241,32 @@
   FQ.heeftVoortgang = (st) => st.log.length > 0 || st.rondes.some((r) => r.status !== 'open');
   FQ.staatVan = (spel) => normaliseerStaat(FQ.ls.get('fq.staat.' + spel));
 
+  /* Cartoonpoppetje van een speler (op naam). Zonder plaatje: een rondje met de eerste letter. */
+  FQ.ava = (naam, cls = '') => {
+    naam = String(naam || '');
+    const url = FQ.inh?.avatars?.[naam];
+    if (url) return `<img class="ava ${cls}" src="${url}" alt="">`;
+    if (!naam) return '';
+    const t = FQ.inh?.teams?.find((x) => x.leden.includes(naam));
+    return `<span class="ava leeg ${cls}" style="--k:${FQ.e(t ? t.kleur : '#888')}" aria-hidden="true">${FQ.e(naam[0].toUpperCase())}</span>`;
+  };
+  /* Verkleint een geüpload plaatje tot een klein vierkant (doorzichtigheid blijft). */
+  FQ.maakAvatar = (bestand) => new Promise((klaar, fout) => {
+    const url = URL.createObjectURL(bestand), im = new Image();
+    im.onload = () => {
+      const Z = 200, c = document.createElement('canvas');
+      c.width = c.height = Z;
+      const f = Math.min(Z / im.naturalWidth, Z / im.naturalHeight), w = im.naturalWidth * f, h = im.naturalHeight * f;
+      c.getContext('2d').drawImage(im, (Z - w) / 2, (Z - h) / 2, w, h);
+      URL.revokeObjectURL(url);
+      let d = c.toDataURL('image/webp', 0.85);
+      if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/png');
+      klaar(d);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); fout(new Error('dit plaatje kan niet worden gelezen')); };
+    im.src = url;
+  });
+  FQ.heeftAva = (naam) => !!FQ.inh?.avatars?.[naam];
   FQ.team = (id) => FQ.inh.teams.find((t) => t.id === id) || { id, naam: '?', kleur: '#888', leden: [] };
   FQ.scores = (ronde) => {
     const s = {};

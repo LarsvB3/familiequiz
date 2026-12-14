@@ -22,6 +22,8 @@
   .speler { min-height: 56px; border-radius: 1rem; border: 0; background: var(--k); color: #fff; font: 700 1.25rem Fredoka, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.35); padding: .4rem 1rem; }
   .speler small { display: block; font: 600 .8rem Nunito, sans-serif; opacity: .9; }
   .speler:disabled { opacity: .3; }
+  .speler .ava { width: 44px; height: 44px; object-fit: contain; vertical-align: middle; margin-right: .5rem; }
+  .ava.klein { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: .35rem; }
   .speler.gekozen { box-shadow: 0 0 0 4px #fff; }
   .knopje { min-height: 44px; border-radius: 999px; border: 2px solid rgba(255,255,255,.25); background: transparent; color: inherit; font: 800 .95rem Nunito, sans-serif; padding: .4rem 1.2rem; }
   .hoofd { min-height: 60px; width: min(100%, 22rem); border-radius: 999px; border: 0; background: var(--k); color: #1c1a14; font: 700 1.4rem Fredoka, sans-serif; }
@@ -120,6 +122,7 @@
       if (rtt <= besteRtt * 1.5 || rtt < 40) { besteRtt = Math.min(besteRtt, rtt); offset = d.h - (d.c + rtt / 2); }
       return;
     }
+    if (d.t === 'ava') { if (/^data:image\//.test(d.url)) { avatars[d.naam] = d.url; if (staat) teken(); } return; }
     if (d.t !== 'staat') return;
     const vorig = staat;
     staat = d;
@@ -129,12 +132,14 @@
   }
 
   /* ---------- Schermen ---------- */
+  const avatars = {};
+  const ava = (naam, cls = '') => avatars[naam] ? `<img class="ava ${cls}" src="${avatars[naam]}" alt="">` : '';
   function kopregel(mijn) {
-    return `<p class="wie"><b>${esc(mijn.naam)}</b> · ${esc(mijn.team)}</p>`;
+    return `<p class="wie">${ava(mijn.naam, 'klein')}<b>${esc(mijn.naam)}</b> · ${esc(mijn.team)}</p>`;
   }
   function kiesNaam(s) {
     const html = `<h1>Wie ben jij?</h1>${s.modus === 'buzzer' ? '<p class="klein">Alleen de finalisten staan hieronder.</p>' : ''}
-      <div class="lijst">${s.spelers.map((p) => `<button class="speler${p.id === s.mijn ? ' gekozen' : ''}" style="--k:${esc(p.kleur)}" data-id="${esc(p.id)}" ${s.bezet.includes(p.id) && p.id !== s.mijn ? 'disabled' : ''}>${esc(p.naam)}<small>${esc(p.team)}</small></button>`).join('')}</div>
+      <div class="lijst">${s.spelers.map((p) => `<button class="speler${p.id === s.mijn ? ' gekozen' : ''}" style="--k:${esc(p.kleur)}" data-id="${esc(p.id)}" ${s.bezet.includes(p.id) && p.id !== s.mijn ? 'disabled' : ''}>${ava(p.naam)}${esc(p.naam)}<small>${esc(p.team)}</small></button>`).join('')}</div>
       <p class="klein">Grijze namen zijn al door een andere telefoon gekozen.</p>${s.modus === 'buzzer' ? '<button class="knopje" id="kijk">Ik kijk alleen mee</button>' : ''}`;
     if (toon(html)) {
       scherm.querySelectorAll('.speler').forEach((b) => (b.onclick = () => { wisselen = false; stuur({ t: 'kies', speler: b.dataset.id }); vraagWakker(); }));
@@ -239,7 +244,7 @@
     } else if (s.sub === 'stem') {
       html = `${kopregel(mijn)}<div class="kaart"><p class="klein">Jouw vraag was</p><h2>${esc(s.vraag)}</h2></div>
         <h2>Wie is de imposter?</h2><p class="klein">Kijk naar de antwoorden op de tv.</p>
-        <div class="lijst">${(s.kandidaten || []).map((p) => `<button class="speler${p.id === s.mijnStem ? ' gekozen' : ''}" style="--k:${esc(p.kleur)}" data-op="${esc(p.id)}">${esc(p.naam)}</button>`).join('')}</div>
+        <div class="lijst">${(s.kandidaten || []).map((p) => `<button class="speler${p.id === s.mijnStem ? ' gekozen' : ''}" style="--k:${esc(p.kleur)}" data-op="${esc(p.id)}">${ava(p.naam)}${esc(p.naam)}</button>`).join('')}</div>
         ${s.mijnStem ? '<p class="ok">Je stem is binnen. Je kunt nog wisselen.</p>' : ''}`;
     } else {
       html = `${kopregel(mijn)}<h1>Uitslag</h1><p>${esc(s.tekst || 'Kijk naar de tv.')}</p>`;

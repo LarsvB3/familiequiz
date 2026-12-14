@@ -239,7 +239,8 @@
         <div class="bordvak">${FQ.bord.html()}</div>
         <aside class="stand">
           <h2>Stand</h2>
-          <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><small>${e(t.leden.join(', '))}</small></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}</span></li>`).join('')}</ol>
+          <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><span class="avarij">${t.leden.map((n) => `<span title="${e(n)}">${FQ.ava(n, 'klein')}</span>`).join('')}</span></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}</span></li>`).join('')}</ol>
+          <ul class="shotlegenda"><li><i class="vak5"></i>5, 15, 25 …: één shotje</li><li><i class="vak10"></i>10, 20, 30 …: hele team een shot, of één iemand een adtje</li><li><i class="vak50"></i>50: iedereen een shot</li></ul>
           ${alles ? '<button class="knop primair groot" data-act="einde">Eindstand</button>' : volgende >= 0 ? `<button class="knop primair groot" data-act="ronde" data-i="${volgende}">Naar onderdeel ${volgende + 1}</button>` : ''}
         </aside>
         <nav class="rondes" aria-label="Onderdelen">${FQ.inh.rondes.map((r, i) => `<button class="ronde-tegel ${FQ.st.rondes[i].status}" data-act="ronde" data-i="${i}"><span class="nr">${i + 1}</span><b>${e(r.titel)}</b><small>${STATUS[FQ.st.rondes[i].status]}</small></button>`).join('')}</nav>
@@ -255,7 +256,10 @@
       await FQ.wacht(700);
       const doel = {};
       FQ.inh.teams.forEach((t) => (doel[t.id] = Math.max(0, Math.min(100, sc[t.id]))));
-      await FQ.bord.animeer(bord, van, doel);
+      await FQ.bord.animeer(bord, van, doel, async (id, vak) => {
+        const regel = FQ.shotRegel(vak);
+        if (regel) await FQ.alarm(id, regel, vak);
+      });
       if (!bord.isConnected) return;
       FQ.st.getoond = doel;
       FQ.bewaar();
@@ -397,7 +401,7 @@
       <main class="einde">
         <p class="boven">Eindstand</p>
         <h1>${e(rij.filter((x) => x.plek === 1).map((x) => x.t.naam).join(' en '))} ${rij.filter((x) => x.plek === 1).length > 1 ? 'winnen samen' : 'wint'}!</h1>
-        <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.max(0, Math.min(100, sc[t.id]))}${sc[t.id] > 100 || sc[t.id] < 0 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
+        <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.max(0, Math.min(100, sc[t.id]))}${sc[t.id] > 100 || sc[t.id] < 0 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><span class="avarij">${t.leden.map((n) => FQ.ava(n)).join('')}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
       </main>`;
       FQ.geluid.fanfare();
       FQ.konfetti();

@@ -95,6 +95,8 @@
       if (d.t === 'hallo') {
         c.apparaat = String(d.id || '').slice(0, 40);
         this.stuur(c);
+        // poppetjes één voor één sturen (kleine berichten werken op elke telefoon)
+        Object.entries(FQ.inh.avatars || {}).forEach(([naam, url]) => { try { c.send({ t: 'ava', naam, url }); } catch (e) { /* weg */ } });
         this.onWijziging?.();
         return;
       }

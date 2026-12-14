@@ -35,6 +35,11 @@ Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door j
 
 Na de update van december zijn je eigen woorden en namen (onderdeel 1 en 2) bewaard. Een kopie van je oude inhoud staat in de browser onder `fq.inhoud.<spel>.voor-update`.
 
+## Poppetjes en shotjes
+
+- **Poppetjes**: bij Voorbereiden → Teams kies je per speler een plaatje (PNG met doorzichtige achtergrond is het mooist). Het poppetje staat overal waar de naam staat, ook op de telefoons.
+- **Shotvakjes**: land je op 5, 15, 25 … dan neemt één iemand van het team een shotje. Op 10, 20, 30 … neemt het hele team een shot, of één iemand een adtje. Op 50 neemt iedereen een shot, ook de tegenstanders. Er gaat dan een alarm af op de tv; met `spatie` ga je verder.
+
 ## Testen en opnieuw beginnen
 
 - **Testen** (op het startscherm): speel elk onderdeel los, met nep-woorden en nep-vragen, zodat je niets van de echte inhoud ziet. Niets wordt bewaard; je echte spel blijft zoals het was. Met *Test stoppen* of *← Menu* ga je terug.

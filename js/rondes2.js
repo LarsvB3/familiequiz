@@ -5,7 +5,7 @@
   const e = FQ.e;
   const mv = (n, een, meer) => `${n} ${n === 1 ? een : meer}`;
   const speler = (id) => FQ.alleSpelers().find((p) => p.id === id) || { id, naam: String(id).split('|').slice(1).join('|') || '?', teamId: String(id).split('|')[0], kleur: '#888', team: '' };
-  const spelerChip = (p, extra = '') => `<span class="spchip ${extra}" style="--k:${e(p.kleur)}">${e(p.naam)}</span>`;
+  const spelerChip = (p, extra = '') => `<span class="spchip ${extra}" style="--k:${e(p.kleur)}">${FQ.ava(p.naam, 'klein')}${e(p.naam)}</span>`;
 
   /* Gedeeld: een spelscherm dat telefoons gebruikt, koppelt zich aan de netwerklaag. */
   function koppel(view) {
@@ -79,7 +79,7 @@
         const lijst = `<div class="antwoordtegels">${c.antwoorden.map((a) => `<span>${e(a)}</span>`).join('')}</div>`;
         if (d.fase === 'spelen') {
           midden = `<div class="aankondiging">${boven}<h2 class="catnaam">${e(c.naam)}</h2>
-            <div class="bieder" style="--k:${e(t.kleur)}"><b>${e(w.naam)}</b> biedt <b>${bod}</b><small>${e(t.naam)}</small></div>
+            <div class="bieder" style="--k:${e(t.kleur)}">${FQ.ava(w.naam, 'groot')}<b>${e(w.naam)}</b> biedt <b>${bod}</b><small>${e(t.naam)}</small></div>
             <div class="rij midden groot-rij">${s.seconden > 0 ? FQ.klokHtml(this.timer ? this.timer.rest : s.seconden * 1000, s.seconden * 1000) : ''}
               <p class="stand-bod"><b>${d.teller}</b> van ${bod}</p></div>
             <div class="rij midden">${s.seconden > 0 && !this.timer
@@ -276,7 +276,7 @@
         const mee = this.mee();
         const groepen = mee.length >= s.overblijvers + 1 ? FQ.rondes.imposter.groepen(mee, r) : [];
         midden = `<div class="tweekol"><div><h2>Wie doen er mee?</h2><p class="klein">Klik een naam aan om iemand over te slaan. Iedereen heeft een telefoon nodig.</p>
-          <div class="chips links">${alle.map((p) => `<button class="spchip ${mee.includes(p.id) ? 'klaar' : 'uit'}${verb.has(p.id) ? '' : ' geenfoon'}" style="--k:${e(p.kleur)}" data-act="mee" data-id="${e(p.id)}">${e(p.naam)}</button>`).join('')}</div>
+          <div class="chips links">${alle.map((p) => `<button class="spchip ${mee.includes(p.id) ? 'klaar' : 'uit'}${verb.has(p.id) ? '' : ' geenfoon'}" style="--k:${e(p.kleur)}" data-act="mee" data-id="${e(p.id)}">${FQ.ava(p.naam, 'klein')}${e(p.naam)}</button>`).join('')}</div>
           <p>${mee.length} spelers${groepen.length ? ` · ${mv(groepen.length * Math.max(1, s.herhalen), 'potje', 'potjes')} van ongeveer ${Math.round(mee.length / groepen.length)} spelers` : ''}. Een naam met stippellijn heeft nog geen telefoon verbonden.</p>
           <button class="knop primair groot" data-act="start" ${groepen.length ? '' : 'disabled'}>Imposter beginnen <kbd>spatie</kbd></button></div>
           ${FQ.qrBlok('Meedoen', 'Scan met je telefoon en kies je naam.')}</div>`;
@@ -299,7 +299,7 @@
         } else if (d.sub === 'stem') {
           const n = actief.filter((id) => ronde.stemmen[id]).length;
           midden = `<div class="aankondiging"><p class="boven">Vraag ${pot.rondes.length}</p><h2>Wie is de imposter? Stem op je telefoon</h2>
-            <div class="antwoordkaarten">${actief.map((id) => { const p = speler(id); return `<div style="--k:${e(p.kleur)}" class="${ronde.stemmen[id] ? 'gestemd' : ''}"><small>${e(p.naam)}</small><b>${e(ronde.antwoorden[id] || '–')}</b></div>`; }).join('')}</div>
+            <div class="antwoordkaarten">${actief.map((id) => { const p = speler(id); return `<div style="--k:${e(p.kleur)}" class="${ronde.stemmen[id] ? 'gestemd' : ''}"><small>${FQ.ava(p.naam, 'klein')}${e(p.naam)}</small><b>${e(ronde.antwoorden[id] || '–')}</b></div>`; }).join('')}</div>
             <p class="teller"><b>${n}</b> van ${actief.length} hebben gestemd</p>
             <button class="knop primair groot" data-act="sluit">Stemmen sluiten <kbd>spatie</kbd></button></div>`;
         } else {
@@ -308,12 +308,12 @@
           const max = telling[0]?.[1] || 1;
           const straf = Object.entries(ronde.straf || {}).filter(([, n]) => n);
           midden = `<div class="aankondiging"><p class="boven">Vraag ${pot.rondes.length} · uitslag</p>
-            <div class="stembalken">${telling.map(([id, n]) => `<div style="--k:${e(speler(id).kleur)}"><span>${e(speler(id).naam)}</span><i style="width:${(100 * n) / max}%"></i><b>${n}</b></div>`).join('')}</div>
-            <h2>${e(uit.naam)} ligt eruit${ronde.loting ? ' (na loting)' : ''}</h2>
+            <div class="stembalken">${telling.map(([id, n]) => `<div style="--k:${e(speler(id).kleur)}"><span>${FQ.ava(speler(id).naam, 'klein')}${e(speler(id).naam)}</span><i style="width:${(100 * n) / max}%"></i><b>${n}</b></div>`).join('')}</div>
+            ${FQ.ava(uit.naam, 'groot')}<h2>${e(uit.naam)} ligt eruit${ronde.loting ? ' (na loting)' : ''}</h2>
             <p class="oordeel ${ronde.uit === pot.imposter ? 'goed' : 'fout'}">${e(uit.naam)} was ${ronde.uit === pot.imposter ? '<b>wel</b>' : 'niet'} de imposter</p>
             ${straf.length ? `<p>Stemmen op een onschuldige: ${straf.map(([tid, n]) => `${FQ.chip(FQ.team(tid))} −${n}`).join(' ')}</p>` : '<p>Niemand stemde op een onschuldige.</p>'}
             ${pot.einde ? `<div class="onthulling"><p class="boven">${pot.einde === 'imposter' ? `De imposter wint! +${s.winst} voor ${e(FQ.team(imp.teamId).naam)}` : 'De groep wint!'}</p>
-              <h2>${e(imp.naam)} was de imposter</h2>
+              ${FQ.ava(imp.naam, 'groot')}<h2>${e(imp.naam)} was de imposter</h2>
               <ul class="paren">${pot.rondes.map((ro) => { const pr = paar[ro.paar] || ['?', '?']; return `<li><span>Iedereen: ${e(pr[1 - ro.impKant])}</span><span>Imposter: ${e(pr[ro.impKant])}</span></li>`; }).join('')}</ul></div>` : ''}
             <button class="knop primair groot" data-act="verder">${pot.einde ? (d.p + 1 < d.potjes.length ? 'Volgend potje' : 'Afronden') : 'Volgende vraag'} <kbd>spatie</kbd></button></div>`;
         }
