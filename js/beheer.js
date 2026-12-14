@@ -101,6 +101,15 @@
       } else if (r.type === 'vrij') {
         html += `<section><h2>Uitleg</h2><p class="klein">Dit onderdeel bedenk je later. Tijdens het spel geef je hier handmatig punten per team. De uitleg hieronder komt op het scherm.</p>
           <textarea rows="6" data-veld="${p}.uitleg" data-soort="tekst">${e(r.uitleg)}</textarea></section>`;
+      } else if (r.type === 'categorie') {
+        html += `<section><h2>Spelregels</h2><div class="velden">${veld('Aantal categorieën', p + '.inst.aantal', 'getal')}${veld('Seconden om het waar te maken (0 = geen klok)', p + '.inst.seconden', 'getal')}${veld('Punten als het bod gehaald wordt', p + '.inst.puntenGehaald', 'getal')}${veld('Minpunten als het niet lukt', p + '.inst.puntenMis', 'getal')}</div></section>
+          <section><h2>Categorieën</h2><p class="klein">Eén categorie per regel: eerst de naam, dan een streep en de antwoorden met puntkomma's ertussen: <code>Planeten | Mercurius; Venus; Aarde; …</code>. De antwoorden komen pas na afloop op de tv. De bovenste ${r.inst.aantal} worden gespeeld.</p>
+          <div class="pools">${this.pool(`${p}.vragen`, 'Categorieën', r.inst.aantal, null, 'regel')}</div></section>`;
+      } else if (r.type === 'imposter') {
+        html += `<section><h2>Spelregels</h2><div class="velden">${veld('Spelers per potje (ongeveer)', p + '.inst.groep', 'getal')}${veld('Aantal keer iedereen spelen', p + '.inst.herhalen', 'getal')}${veld('Imposter wint bij nog … spelers over', p + '.inst.overblijvers', 'getal')}${veld('Punten als de imposter wint', p + '.inst.winst', 'getal')}${veld('Minpunten per stem op een onschuldige', p + '.inst.straf', 'getal')}</div>
+          <p class="klein">Met meer spelers dan één potje worden de spelers door elkaar in groepjes verdeeld, die na elkaar spelen.</p></section>
+          <section><h2>Vraagparen</h2><p class="klein">Eén paar per regel, met een streep ertussen: <code>Welk dier wil je als huisdier? | Welk dier zie je graag in de dierentuin?</code>. Welke van de twee de imposter krijgt, kiest het spel pas tijdens het spelen. Zo kun je zelf ook meedoen.</p>
+          <div class="pools">${this.pool(`${p}.vragen`, 'Vraagparen', 0, null, 'regel')}</div></section>`;
       } else if (r.type === 'finale') {
         html += `<section><h2>Spelregels</h2><div class="velden">${veld('Seconden per ronde', p + '.inst.seconden', 'getal')}${veld('Spelers per team', p + '.inst.spelersPerTeam', 'getal')}${veld('Punten per eindplek (1e, 2e, …)', p + '.inst.punten')}
             ${keuze('Na een fout antwoord', p + '.inst.naFout', [['volgende', 'Door naar de volgende vraag'], ['opnieuw', 'Anderen mogen nog drukken']])}${veld('Klok stopt tijdens het antwoorden', p + '.inst.klokStopt', 'vink')}</div></section>
@@ -115,7 +124,7 @@
         <div class="pool-kop"><span class="stip"></span><b>${e(titel)}</b><span class="tel">${lijst.length}${nodig ? ` van ${nodig}` : ''}</span><button class="knop stil klein" data-act="poolToon" data-pad="${pad}">${open ? 'Lijst verbergen' : 'Lijst tonen'}</button></div>
         ${open
           ? `<textarea rows="10" data-veld="${pad}" data-soort="lijst">${e(lijst.join('\n'))}</textarea>`
-          : `<div class="rij"><input type="text" data-toevoeg="${pad}" data-scheiding="${scheiding}" placeholder="${scheiding === 'regel' ? 'Vraag | antwoord, dan Enter' : "Typ en druk Enter (meerdere met komma's)"}" aria-label="Toevoegen aan ${e(titel)}"><button class="knop" data-act="poolVoeg" data-pad="${pad}">Toevoegen</button></div>
+          : `<div class="rij"><input type="text" data-toevoeg="${pad}" data-scheiding="${scheiding}" placeholder="${scheiding === 'regel' ? 'Eén regel, dan Enter' : "Typ en druk Enter (meerdere met komma's)"}" aria-label="Toevoegen aan ${e(titel)}"><button class="knop" data-act="poolVoeg" data-pad="${pad}">Toevoegen</button></div>
              ${this.laatst?.pad === pad ? `<p class="klein ok">${e(this.laatst.n)} toegevoegd</p>` : ''}`}
       </div>`;
     },

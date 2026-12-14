@@ -351,7 +351,7 @@
       <main class="intro">
         <p class="boven">Onderdeel ${this.i + 1} is klaar</p>
         <h1>${e(FQ.inh.rondes[this.i].titel)}</h1>
-        <div class="uitslag">${teams.map((t) => `<div class="uit-team" style="--k:${e(t.kleur)}"><b>${e(t.naam)}</b><span>+${p[t.id]}</span><small>vakjes vooruit</small></div>`).join('')}</div>
+        <div class="uitslag">${teams.map((t) => `<div class="uit-team" style="--k:${e(t.kleur)}"><b>${e(t.naam)}</b><span>${p[t.id] < 0 ? '−' + -p[t.id] : '+' + p[t.id]}</span><small>${p[t.id] < 0 ? 'vakjes terug' : 'vakjes vooruit'}</small></div>`).join('')}</div>
         <button class="knop primair groot" data-act="lobby">Naar het bord <kbd>spatie</kbd></button>
       </main>`;
     },
@@ -373,7 +373,7 @@
       <main class="einde">
         <p class="boven">Eindstand</p>
         <h1>${e(rij.filter((x) => x.plek === 1).map((x) => x.t.naam).join(' en '))} ${rij.filter((x) => x.plek === 1).length > 1 ? 'winnen samen' : 'wint'}!</h1>
-        <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.min(100, sc[t.id])}${sc[t.id] > 100 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
+        <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.max(0, Math.min(100, sc[t.id]))}${sc[t.id] > 100 || sc[t.id] < 0 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
       </main>`;
       FQ.geluid.fanfare();
       FQ.konfetti();

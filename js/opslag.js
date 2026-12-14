@@ -49,6 +49,8 @@
     wieishet: { naam: 'Wie is het?', inst: { seconden: 180, beurtenPerTeam: 1, puntPerNaam: 1 } },
     foto: { naam: 'Ingezoomd', inst: { zoomSeconden: 25, startZoom: 10, maxPunten: 5, minPunten: 1, wieSpeelt: 'alle' } },
     vrij: { naam: 'Vrij onderdeel', inst: {} },
+    categorie: { naam: 'Categorieën bieden', inst: { aantal: 6, seconden: 60, puntenGehaald: 10, puntenMis: 5 } },
+    imposter: { naam: 'Imposter', inst: { groep: 6, herhalen: 1, overblijvers: 3, winst: 15, straf: 2 } },
     finale: { naam: 'Snelheidsfinale', inst: { seconden: 120, spelersPerTeam: 1, punten: '25, 15, 8, 0', klokStopt: false, naFout: 'volgende' } },
   };
   FQ.KLEUREN = ['#d7263d', '#2a9d8f', '#f4a261', '#7b5cd6', '#3a86ff', '#e76fa8'];
@@ -69,8 +71,9 @@
       titel: spel === 'kerst' ? 'Het Kerstbord' : 'Het Winterbord',
       teams: Array.from({ length: n }, (_, i) => ({ id: 't' + (i + 1), naam: 'Team ' + (i + 1), kleur: FQ.KLEUREN[i], leden: [] })),
       bord: { afbeelding: null, vakjes: null, toonVakjes: true, ratio: 16 / 9 },
-      rondes: ['dertig', 'wieishet', 'foto', 'vrij', 'finale'].map(FQ.nieuweRonde),
+      rondes: ['dertig', 'wieishet', 'categorie', 'imposter', 'finale'].map(FQ.nieuweRonde),
       buzzerUrl: '',
+      versie: 2,
     };
   };
 
@@ -120,10 +123,35 @@
 
   FQ.voorbeeld = (spel) => (window.FQ_VOORBEELD && window.FQ_VOORBEELD[spel] ? FQ.kopie(window.FQ_VOORBEELD[spel]) : FQ.leegInhoud(spel));
 
+  /* Versie 2: ronde 3 wordt Categorieën bieden, ronde 4 Imposter, en de finale krijgt nieuwe vragen.
+     Ronde 1 en 2, de teams en het bord blijven precies zoals ze waren. */
+  const OUDE_FINALEVRAAG = 'Hoeveel rendieren trekken de slee van de kerstman, Rudolph niet meegeteld?';
+  FQ.migreer = (inh, spel) => {
+    if ((inh.versie || 1) >= 2) return [];
+    try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update', JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
+    const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
+    if (inh.rondes[2].type === 'foto') { inh.rondes[2] = vb.rondes[2]; vervangen.push(2); }
+    if (inh.rondes[3].type === 'vrij') { inh.rondes[3] = vb.rondes[3]; vervangen.push(3); }
+    const f = inh.rondes[4];
+    if (f.type === 'finale' && (!f.vragen.length || f.vragen.some((v) => String(v).startsWith(OUDE_FINALEVRAAG)))) f.vragen = vb.rondes[4].vragen;
+    inh.versie = 2;
+    return vervangen;
+  };
+
   FQ.laad = (spel) => {
     FQ.spel = spel;
-    FQ.inh = FQ.normaliseer(FQ.ls.get('fq.inhoud.' + spel) || FQ.voorbeeld(spel), spel);
+    const opgeslagen = FQ.ls.get('fq.inhoud.' + spel);
+    FQ.inh = FQ.normaliseer(opgeslagen || FQ.voorbeeld(spel), spel);
     FQ.st = normaliseerStaat(FQ.ls.get('fq.staat.' + spel));
+    if (opgeslagen) {
+      const vervangen = FQ.migreer(FQ.inh, spel);
+      vervangen.forEach((i) => {
+        FQ.st.rondes[i] = { status: 'open', data: null };
+        FQ.st.log = FQ.st.log.filter((l) => l.ronde !== i);
+      });
+      if ((FQ.st.rondes[4].data || {}).fase === 'opzet') FQ.st.rondes[4] = { status: 'open', data: null };
+      FQ.bewaar();
+    }
     document.documentElement.dataset.thema = FQ.SPELLEN[spel].thema;
     document.title = FQ.inh.titel;
   };
@@ -251,6 +279,7 @@
     if (!obj || obj.app !== 'familiequiz' || !obj.inhoud) throw new Error('Dit is geen back-up van dit spel.');
     for (const [id, data] of Object.entries(obj.afbeeldingen || {})) if (data) await FQ.img.zet(id, data);
     FQ.inh = FQ.normaliseer(obj.inhoud, FQ.spel);
+    FQ.migreer(FQ.inh, FQ.spel);
     FQ.bewaar();
   };
 })();

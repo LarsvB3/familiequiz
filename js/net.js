@@ -77,6 +77,17 @@
       c.on('close', weg);
       c.on('error', weg);
     },
+    /* Telefoons zijn gekoppeld aan een persoon: de sleutel 'teamId|naam'. Zo blijft iemand
+       gekoppeld als hij van het ene telefoonspel naar het volgende gaat. */
+    staat() {
+      const s = this.staatFn ? this.staatFn() : null;
+      return s || { modus: 'wacht', spelers: FQ.alleSpelers() };
+    },
+    spelerVan(c, staat) {
+      const sl = c.apparaat && FQ.st.telefoons[c.apparaat];
+      if (!sl) return null;
+      return (staat || this.staat()).spelers.find((p) => p.sleutel === sl) || null;
+    },
     bericht(c, d) {
       if (!d || typeof d !== 'object') return;
       const nu = Date.now();
@@ -87,43 +98,53 @@
         this.onWijziging?.();
         return;
       }
-      if (d.t === 'kies' && c.apparaat) {
-        const spelers = this.staatFn?.().spelers || [];
-        const id = d.speler === null ? null : String(d.speler);
-        if (id !== null && !spelers.some((s) => s.id === id)) return;
-        // één telefoon per speler: oude koppeling vervalt
-        for (const [app, sp] of Object.entries(FQ.st.telefoons)) if (sp === id) delete FQ.st.telefoons[app];
-        if (id === null) delete FQ.st.telefoons[c.apparaat];
-        else FQ.st.telefoons[c.apparaat] = id;
+      if (!c.apparaat) return;
+      if (d.t === 'kies') {
+        const sp = this.staat().spelers.find((p) => p.id === String(d.speler));
+        if (!sp) return;
+        // één telefoon per persoon: een oude koppeling vervalt
+        for (const [app, sl] of Object.entries(FQ.st.telefoons)) if (sl === sp.sleutel) delete FQ.st.telefoons[app];
+        FQ.st.telefoons[c.apparaat] = sp.sleutel;
         FQ.bewaar();
         this.zend();
         this.onWijziging?.();
         return;
       }
-      if (d.t === 'buzz' && c.apparaat) {
-        const sp = FQ.st.telefoons[c.apparaat];
-        if (sp) this.onBuzz?.(sp, Number(d.ht) || nu, nu);
-      }
+      const sp = this.spelerVan(c);
+      if (!sp) return;
+      if (d.t === 'buzz') this.onBuzz?.(sp.id, Number(d.ht) || nu, nu);
+      else this.onActie?.(sp.id, d);
     },
     stuur(c) {
       if (!c.open) return;
-      const s = this.staatFn ? this.staatFn() : { spelers: [], fase: 'wacht' };
-      const bezet = Object.values(FQ.st.telefoons);
+      const s = this.staat(), mijn = this.spelerVan(c, s);
+      const gekoppeld = new Set(Object.values(FQ.st.telefoons));
+      const bezet = s.spelers.filter((p) => gekoppeld.has(p.sleutel)).map((p) => p.id);
+      const extra = mijn && this.persoonlijkFn ? this.persoonlijkFn(mijn.id) : {};
       try {
-        c.send({ t: 'staat', ...s, bezet, mijn: c.apparaat ? FQ.st.telefoons[c.apparaat] || null : null });
+        c.send({ t: 'staat', modus: 'wacht', ...s, ...extra, bezet, mijn: mijn ? mijn.id : null });
       } catch (e) { /* verbinding weg */ }
     },
     zend() {
       this.conns.forEach((c) => this.stuur(c));
     },
-    /* Welke spelers hebben nu een verbonden telefoon? */
+    /* Welke spelers (id's van het huidige spel) hebben nu een verbonden telefoon? */
     verbonden() {
-      const s = new Set();
+      const s = new Set(), st = this.staat();
       this.conns.forEach((c) => {
-        const sp = c.apparaat && FQ.st.telefoons[c.apparaat];
-        if (sp && c.open) s.add(sp);
+        const sp = c.open && this.spelerVan(c, st);
+        if (sp) s.add(sp.id);
       });
       return s;
+    },
+    /* Een spelscherm verlaat de telefoons: die gaan terug naar 'wacht', met iedereen als keuzelijst. */
+    loslaten() {
+      this.staatFn = null;
+      this.persoonlijkFn = null;
+      this.onBuzz = null;
+      this.onActie = null;
+      this.onWijziging = null;
+      setTimeout(() => this.zend(), 0);
     },
     stop() {
       this.peer?.destroy();
@@ -146,6 +167,20 @@
       basis = u.toString();
     }
     return basis + '#' + FQ.st.code;
+  };
+  FQ.sleutel = (team, naam) => team + '|' + naam;
+  FQ.alleSpelers = () =>
+    FQ.inh.teams.flatMap((t) => t.leden.map((n) => ({ id: FQ.sleutel(t.id, n), sleutel: FQ.sleutel(t.id, n), naam: n, team: t.naam, teamId: t.id, kleur: t.kleur })));
+  FQ.netTekst = () => {
+    const n = FQ.net.verbonden().size;
+    return { uit: 'Telefoons staan uit', verbinden: 'Verbinden met de server…', online: `Klaar voor telefoons · ${n} verbonden`, geen: 'Telefoons niet beschikbaar', fout: 'Probleem met de server' }[FQ.net.status] + (FQ.net.fout ? ` (${FQ.net.fout})` : '');
+  };
+  /* QR-code, adres en status: voor elk spel waarbij telefoons meedoen. */
+  FQ.qrBlok = (titel = 'Telefoons', tekst = 'Scan met je telefoon en kies je naam.') => {
+    const url = FQ.buzzerUrl();
+    return `<div class="qrvak"><h2>${FQ.e(titel)}</h2><p>${FQ.e(tekst)}</p><div class="qr">${FQ.qrSvg(url)}</div>
+      <p class="url">${FQ.e(url)}</p><p class="netstatus ${FQ.net.status}">${FQ.e(FQ.netTekst())}</p>
+      ${location.protocol === 'file:' && !FQ.inh.buzzerUrl ? '<p class="waarsch-kort">Dit spel draait nu als los bestand. Telefoons kunnen het alleen openen als het spel online staat.</p>' : ''}</div>`;
   };
   FQ.qrSvg = (tekst) => {
     if (!window.qrcode) return '';

@@ -4,35 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#101826">
-<title>Buzzer</title>
+<title>Familiequiz op je telefoon</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;800&display=swap">
 <style>
   :root { --k: #f4c247; color-scheme: dark; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #101826; color: #f6f3ee; font: 18px/1.4 Nunito, system-ui, sans-serif; overscroll-behavior: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
-  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: max(1.2rem, env(safe-area-inset-top)) 1.2rem max(1.2rem, env(safe-area-inset-bottom)); text-align: center; }
-  h1 { font: 700 2rem Fredoka, sans-serif; margin: 0; }
+  html, body { margin: 0; min-height: 100%; background: #101826; color: #f6f3ee; font: 18px/1.4 Nunito, system-ui, sans-serif; overscroll-behavior: none; touch-action: manipulation; }
+  body { -webkit-user-select: none; user-select: none; }
+  main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: max(1.2rem, env(safe-area-inset-top)) 1.2rem max(1.2rem, env(safe-area-inset-bottom)); text-align: center; }
+  h1 { font: 700 2rem/1.1 Fredoka, sans-serif; margin: 0; }
+  h2 { font: 700 1.6rem/1.15 Fredoka, sans-serif; margin: 0; }
   p { margin: 0; }
   .klein { font-size: .85rem; opacity: .75; }
-  .spelers { display: flex; flex-direction: column; gap: .6rem; width: min(100%, 24rem); }
-  .speler { min-height: 56px; border-radius: 1rem; border: 0; background: var(--k); color: #fff; font: 700 1.3rem Fredoka, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .wie { font-size: .9rem; opacity: .85; }
+  .wie b { color: var(--k); }
+  .lijst { display: flex; flex-direction: column; gap: .6rem; width: min(100%, 24rem); }
+  .speler { min-height: 56px; border-radius: 1rem; border: 0; background: var(--k); color: #fff; font: 700 1.25rem Fredoka, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.35); padding: .4rem 1rem; }
   .speler small { display: block; font: 600 .8rem Nunito, sans-serif; opacity: .9; }
   .speler:disabled { opacity: .3; }
+  .speler.gekozen { box-shadow: 0 0 0 4px #fff; }
   .knopje { min-height: 44px; border-radius: 999px; border: 2px solid rgba(255,255,255,.25); background: transparent; color: inherit; font: 800 .95rem Nunito, sans-serif; padding: .4rem 1.2rem; }
+  .hoofd { min-height: 60px; width: min(100%, 22rem); border-radius: 999px; border: 0; background: var(--k); color: #1c1a14; font: 700 1.4rem Fredoka, sans-serif; }
+  .hoofd:disabled { opacity: .4; }
+  .kaart { background: #f6f3ee; color: #18202c; border-radius: 1.2rem; padding: 1.2rem; width: min(100%, 26rem); border-top: .6rem solid var(--k); }
+  .kaart h2 { font-size: 1.5rem; }
+  .stepper { display: flex; align-items: center; gap: 1rem; }
+  .stepper button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: inherit; font: 700 2rem Fredoka, sans-serif; }
+  .stepper output { font: 700 4.5rem Fredoka, sans-serif; min-width: 2ch; color: var(--k); }
+  textarea, input[type=text] { -webkit-user-select: text; user-select: text; width: min(100%, 26rem); min-height: 64px; font: 600 20px Nunito, sans-serif; border-radius: 1rem; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; padding: .7rem 1rem; resize: none; }
   #buzz { width: min(78vw, 58vh); aspect-ratio: 1; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--k) 70%, #fff), var(--k) 55%, color-mix(in srgb, var(--k) 70%, #000)); color: #fff; font: 700 clamp(2rem, 11vw, 3.6rem) Fredoka, sans-serif; text-shadow: 0 2px 4px rgba(0,0,0,.4); box-shadow: 0 1.2rem 0 color-mix(in srgb, var(--k) 55%, #000), 0 1.5rem 2.5rem rgba(0,0,0,.5); transition: transform .06s, box-shadow .06s, filter .2s; }
   #buzz:active:not(:disabled), #buzz.ingedrukt { transform: translateY(1rem); box-shadow: 0 .2rem 0 color-mix(in srgb, var(--k) 55%, #000), 0 .5rem 1rem rgba(0,0,0,.5); }
   #buzz:disabled { filter: grayscale(.85) brightness(.6); }
   #status { font: 700 1.6rem Fredoka, sans-serif; min-height: 2.2em; display: grid; place-items: center; }
   .jij #status { color: #6fe39b; }
   .jij #buzz:disabled { filter: none; box-shadow: 0 0 0 .6rem #6fe39b, 0 1.2rem 0 color-mix(in srgb, var(--k) 55%, #000); }
-  input { font-size: 22px; text-align: center; text-transform: uppercase; letter-spacing: .3em; width: 9em; min-height: 52px; border-radius: .8rem; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; }
-  .verborgen { display: none !important; }
+  .ok { color: #6fe39b; font-weight: 800; }
+  #codeveld { font-size: 22px; text-align: center; text-transform: uppercase; letter-spacing: .3em; width: 9em; min-height: 52px; border-radius: .8rem; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; }
 </style>
 </head>
 <body>
 <main id="scherm">
-  <h1>Buzzer</h1>
-  <p id="bericht">Verbinden…</p>
+  <h1>Familiequiz</h1>
+  <p>Verbinden…</p>
 </main>
 <script src="lib/peerjs.min.js"></script>
 <script>
@@ -45,66 +58,86 @@
   if (!apparaat) { apparaat = Math.random().toString(36).slice(2, 12); opslag.set('fq.apparaat', apparaat); }
 
   let code = (location.hash.slice(1) || '').toUpperCase().replace(/[^A-Z]/g, '');
-  let peer = null, conn = null, staat = null, offset = 0, besteRtt = Infinity, gedrukt = null, wisselen = false, wakeLock = null;
+  let peer = null, conn = null, staat = null, offset = 0, besteRtt = Infinity;
+  let gedrukt = null, wisselen = false, kijker = false, wakeLock = null, vorigeHtml = '';
+  let bodKeuze = null, bodCat = null, antwoordAanpassen = false;
 
   const q = new URLSearchParams(location.search), opties = { debug: 0 };
   if (q.get('peerhost')) { opties.host = q.get('peerhost'); opties.port = Number(q.get('peerport') || 443); opties.path = q.get('peerpath') || '/'; opties.secure = q.get('peersecure') !== '0'; }
 
-  function vraagCode(tekst) {
-    scherm.innerHTML = `<h1>Buzzer</h1><p>${esc(tekst || 'Vul de code in die op de tv staat.')}</p><input id="code" maxlength="4" autocomplete="off" value="${esc(code)}"><button class="knopje" id="ok">Verbinden</button>`;
-    $('#ok').onclick = () => { code = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (code.length === 4) { location.hash = code; verbind(); } };
+  const stuur = (m) => conn && conn.open && conn.send(m);
+  function toon(html) {
+    if (html === vorigeHtml) return false; // niets veranderd: laat invoervelden met rust
+    vorigeHtml = html;
+    scherm.innerHTML = html;
+    return true;
   }
-
   function bericht(t, sub) {
-    scherm.innerHTML = `<h1>Buzzer</h1><p>${esc(t)}</p>${sub ? `<p class="klein">${esc(sub)}</p>` : ''}`;
+    toon(`<h1>Familiequiz</h1><p>${esc(t)}</p>${sub ? `<p class="klein">${esc(sub)}</p>` : ''}`);
+  }
+  function vraagCode(tekst) {
+    vorigeHtml = '';
+    scherm.innerHTML = `<h1>Familiequiz</h1><p>${esc(tekst || 'Vul de code in die op de tv staat.')}</p><input id="codeveld" maxlength="4" autocomplete="off" value="${esc(code)}"><button class="knopje" id="ok">Verbinden</button>`;
+    $('#ok').onclick = () => { code = $('#codeveld').value.toUpperCase().replace(/[^A-Z]/g, ''); if (code.length === 4) { location.hash = code; verbind(); } };
   }
 
+  /* ---------- Verbinding ---------- */
   function verbind() {
     if (code.length !== 4) return vraagCode();
     const Peer = window.Peer || (window.peerjs && window.peerjs.Peer);
-    if (!Peer) return bericht('De buzzer kon niet laden.', 'Controleer de internetverbinding en herlaad de pagina.');
+    if (!Peer) return bericht('Het spel kon niet laden.', 'Controleer de internetverbinding en herlaad de pagina.');
     if (!staat) bericht('Verbinden met het spel…', 'Code ' + code);
     if (!peer || peer.destroyed) {
       peer = new Peer(opties);
       peer.on('open', maakVerbinding);
       peer.on('error', (e) => {
-        if (e.type === 'peer-unavailable') { bericht('Het spel is niet gevonden.', 'Staat de finale open op de tv? Opnieuw proberen…'); setTimeout(maakVerbinding, 3000); }
+        if (e.type === 'peer-unavailable') { bericht('Het spel is niet gevonden.', 'Staat het spel open op de tv? Opnieuw proberen…'); setTimeout(maakVerbinding, 3000); }
         else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { peer.destroy(); setTimeout(verbind, 3000); }
       });
       peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 1500); });
     } else maakVerbinding();
   }
-
   function maakVerbinding() {
     if (conn && conn.open) return;
     conn = peer.connect('fq-' + code, { reliable: true, serialization: 'json' });
-    conn.on('open', () => { conn.send({ t: 'hallo', id: apparaat }); synchroniseer(); });
+    conn.on('open', () => { stuur({ t: 'hallo', id: apparaat }); synchroniseer(); });
     conn.on('data', ontvang);
     conn.on('close', () => { staat = null; bericht('Verbinding kwijt…', 'Opnieuw verbinden'); setTimeout(maakVerbinding, 1500); });
   }
-
-  // Klok gelijk zetten met de tv, zodat de snelste druk eerlijk wint.
+  // Klok gelijk zetten met de tv, zodat bij de buzzer de snelste druk eerlijk wint.
   function synchroniseer() {
     let n = 0;
-    const iv = setInterval(() => {
-      if (!conn || !conn.open || n++ > 8) { clearInterval(iv); return; }
-      conn.send({ t: 'ping', c: Date.now() });
-    }, 250);
+    const iv = setInterval(() => { if (!conn || !conn.open || n++ > 8) return clearInterval(iv); stuur({ t: 'ping', c: Date.now() }); }, 250);
   }
-  setInterval(() => conn && conn.open && conn.send({ t: 'ping', c: Date.now() }), 5000);
+  setInterval(() => stuur({ t: 'ping', c: Date.now() }), 5000);
 
   function ontvang(d) {
     if (!d || typeof d !== 'object') return;
     if (d.t === 'pong') {
-      const nu = Date.now(), rtt = nu - d.c;
+      const rtt = Date.now() - d.c;
       if (rtt <= besteRtt * 1.5 || rtt < 40) { besteRtt = Math.min(besteRtt, rtt); offset = d.h - (d.c + rtt / 2); }
       return;
     }
-    if (d.t === 'staat') {
-      const vorig = staat;
-      staat = d;
-      if (!vorig || vorig.vraag !== d.vraag || d.fase === 'open' && vorig.fase !== 'open') gedrukt = null;
-      teken();
+    if (d.t !== 'staat') return;
+    const vorig = staat;
+    staat = d;
+    if (!vorig || vorig.modus !== d.modus) { kijker = false; }
+    if (!vorig || vorig.vraag !== d.vraag || (d.fase === 'open' && vorig.fase !== 'open')) gedrukt = null;
+    teken();
+  }
+
+  /* ---------- Schermen ---------- */
+  function kopregel(mijn) {
+    return `<p class="wie"><b>${esc(mijn.naam)}</b> · ${esc(mijn.team)}</p>`;
+  }
+  function kiesNaam(s) {
+    const html = `<h1>Wie ben jij?</h1>${s.modus === 'buzzer' ? '<p class="klein">Alleen de finalisten staan hieronder.</p>' : ''}
+      <div class="lijst">${s.spelers.map((p) => `<button class="speler${p.id === s.mijn ? ' gekozen' : ''}" style="--k:${esc(p.kleur)}" data-id="${esc(p.id)}" ${s.bezet.includes(p.id) && p.id !== s.mijn ? 'disabled' : ''}>${esc(p.naam)}<small>${esc(p.team)}</small></button>`).join('')}</div>
+      <p class="klein">Grijze namen zijn al door een andere telefoon gekozen.</p>${s.modus === 'buzzer' ? '<button class="knopje" id="kijk">Ik kijk alleen mee</button>' : ''}`;
+    if (toon(html)) {
+      scherm.querySelectorAll('.speler').forEach((b) => (b.onclick = () => { wisselen = false; stuur({ t: 'kies', speler: b.dataset.id }); vraagWakker(); }));
+      const k = $('#kijk');
+      if (k) k.onclick = () => { kijker = true; teken(); };
     }
   }
 
@@ -112,14 +145,23 @@
     const s = staat;
     if (!s) return;
     const mijn = s.spelers.find((p) => p.id === s.mijn);
-    if (!mijn || wisselen) {
-      if (!s.spelers.length) return bericht('Verbonden!', 'Wacht tot de finale klaarstaat op de tv.');
-      scherm.innerHTML = `<h1>Wie ben jij?</h1><div class="spelers">${s.spelers.map((p) => `<button class="speler" style="--k:${esc(p.kleur)}" data-id="${esc(p.id)}" ${s.bezet.includes(p.id) && p.id !== s.mijn ? 'disabled' : ''}>${esc(p.naam)}<small>${esc(p.team)}</small></button>`).join('')}</div><p class="klein">Grijze namen zijn al door een andere telefoon gekozen.</p>`;
-      scherm.querySelectorAll('.speler').forEach((b) => (b.onclick = () => { wisselen = false; conn.send({ t: 'kies', speler: b.dataset.id }); vraagWakker(); }));
-      return;
-    }
+    if (s.modus === 'buzzer' && !mijn && kijker) return bericht('Je kijkt mee.', 'De finale wordt op de tv gespeeld.');
+    if (!s.spelers.length) return bericht('Verbonden!', 'Wacht tot het spel op de tv klaarstaat.');
+    if (!mijn || wisselen) return kiesNaam(s);
     document.documentElement.style.setProperty('--k', mijn.kleur);
-    const actief = s.actief.includes(mijn.id), geblokt = s.geblokt.includes(mijn.id);
+    if (s.modus === 'buzzer') return buzzer(s, mijn);
+    if (s.modus === 'bieden') return bieden(s, mijn);
+    if (s.modus === 'imposter') return imposter(s, mijn);
+    if (toon(`${kopregel(mijn)}<h1>Je bent verbonden</h1><p>Wacht op het volgende spel. Houd deze pagina open.</p><button class="knopje" id="wissel">Andere naam kiezen</button>`)) koppelWissel();
+  }
+  function koppelWissel() {
+    const w = $('#wissel');
+    if (w) w.onclick = () => { wisselen = true; teken(); };
+  }
+
+  /* Snelheidsfinale: de buzzer */
+  function buzzer(s, mijn) {
+    const actief = s.actief.includes(mijn.id), geblokt = (s.geblokt || []).includes(mijn.id);
     let st, aan = false;
     if (!actief && s.fase !== 'wacht') st = 'Je bent afgevallen';
     else if (s.fase === 'open' && !geblokt && !gedrukt) { st = 'Druk!'; aan = true; }
@@ -130,22 +172,85 @@
     else if (s.fase === 'dicht') st = 'Wacht op de volgende vraag';
     else st = 'Wacht op de vraag';
     scherm.className = s.winnaar === mijn.id && s.fase === 'dicht' ? 'jij' : '';
-    scherm.innerHTML = `<p><b>${esc(mijn.naam)}</b> · ${esc(mijn.team)}</p><div id="status">${esc(st)}</div>
+    const nieuw = toon(`${kopregel(mijn)}<div id="status">${esc(st)}</div>
       <button id="buzz" ${aan ? '' : 'disabled'} aria-label="Buzzer">${aan ? 'BUZZ' : ''}</button>
-      <button class="knopje" id="wissel">Andere naam kiezen</button>`;
+      <button class="knopje" id="wissel">Andere naam kiezen</button>`);
+    if (!nieuw) return;
     const b = $('#buzz');
     b.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
       if (b.disabled) return;
       gedrukt = Date.now();
-      conn.send({ t: 'buzz', ht: gedrukt + offset });
+      stuur({ t: 'buzz', ht: gedrukt + offset });
       if (navigator.vibrate) navigator.vibrate(60);
       b.classList.add('ingedrukt');
       b.disabled = true;
       $('#status').textContent = 'Gedrukt…';
     });
-    $('#wissel').onclick = () => { wisselen = true; teken(); };
+    koppelWissel();
     if (s.fase === 'dicht' && s.winnaar === mijn.id && navigator.vibrate) navigator.vibrate([100, 60, 100]);
+  }
+
+  /* Categorieën bieden */
+  function bieden(s, mijn) {
+    scherm.className = '';
+    if (bodCat !== s.categorie) { bodCat = s.categorie; bodKeuze = null; }
+    if (bodKeuze === null) bodKeuze = s.mijnBod || 3;
+    let html;
+    if (s.fase === 'open') {
+      html = `${kopregel(mijn)}<div class="kaart"><p class="klein">Categorie ${s.nr}</p><h2>${esc(s.categorie)}</h2></div>
+        <p>Hoeveel kun jij er noemen?</p>
+        <div class="stepper"><button id="min" aria-label="Minder">−</button><output>${bodKeuze}</output><button id="plus" aria-label="Meer">+</button></div>
+        <button class="hoofd" id="bied" ${s.mijnBod === bodKeuze ? 'disabled' : ''}>${s.mijnBod ? (s.mijnBod === bodKeuze ? 'Bod staat' : 'Bod aanpassen') : 'Bied ' + bodKeuze}</button>
+        ${s.mijnBod ? `<p class="ok">Je bod van ${s.mijnBod} is binnen. Niemand ziet het.</p><p class="klein">Je kunt het aanpassen tot het bieden sluit.</p>` : '<p class="klein">Niemand ziet wat jij biedt. Niet overleggen!</p>'}`;
+    } else if (s.fase === 'dicht' && s.winnaar) {
+      const ik = s.winnaar.id === mijn.id;
+      html = `${kopregel(mijn)}<div class="kaart"><p class="klein">Categorie ${s.nr}</p><h2>${esc(s.categorie)}</h2></div>
+        ${ik ? `<h1 class="ok">Jij mag het waarmaken!</h1><p>Noem er ${s.winnaar.n}.</p>` : `<h2>Hoogste bod: ${s.winnaar.n}</h2><p>door ${esc(s.winnaar.naam)} (${esc(s.winnaar.team)})</p>`}
+        ${s.mijnBod && !ik ? `<p class="klein">Jij bood ${s.mijnBod}.</p>` : ''}${s.uitslag ? `<h2>${esc(s.uitslag)}</h2>` : ''}`;
+    } else {
+      html = `${kopregel(mijn)}<h1>Wacht op de categorie</h1><p>Kijk naar de tv.</p><button class="knopje" id="wissel">Andere naam kiezen</button>`;
+    }
+    if (!toon(html)) return;
+    koppelWissel();
+    const zet = (n) => { bodKeuze = Math.max(1, Math.min(99, n)); teken(); };
+    if ($('#min')) $('#min').onclick = () => zet(bodKeuze - 1);
+    if ($('#plus')) $('#plus').onclick = () => zet(bodKeuze + 1);
+    if ($('#bied')) $('#bied').onclick = () => { stuur({ t: 'bod', n: bodKeuze }); if (navigator.vibrate) navigator.vibrate(40); };
+  }
+
+  /* Imposter */
+  function imposter(s, mijn) {
+    scherm.className = '';
+    let html;
+    if (s.rol !== 'speler' || s.sub === 'opzet' || s.sub === 'start') {
+      html = `${kopregel(mijn)}<h1>Imposter</h1><p>${esc(s.tekst || 'Kijk naar de tv.')}</p>${s.sub === 'opzet' ? '<button class="knopje" id="wissel">Andere naam kiezen</button>' : ''}`;
+    } else if (s.sub === 'antwoord') {
+      const bewerken = !s.mijnAntwoord || antwoordAanpassen;
+      html = `${kopregel(mijn)}<div class="kaart"><p class="klein">Jouw vraag</p><h2>${esc(s.vraag)}</h2></div>
+        ${bewerken
+          ? `<textarea id="antw" maxlength="80" rows="2" placeholder="Jouw antwoord">${esc(s.mijnAntwoord)}</textarea><button class="hoofd" id="verstuur">Verstuur</button><p class="klein">Kort antwoord. Laat je telefoon aan niemand zien.</p>`
+          : `<p class="ok">Verstuurd: “${esc(s.mijnAntwoord)}”</p><button class="knopje" id="pas">Aanpassen</button><p class="klein">Wacht tot iedereen klaar is.</p>`}`;
+    } else if (s.sub === 'stem') {
+      html = `${kopregel(mijn)}<div class="kaart"><p class="klein">Jouw vraag was</p><h2>${esc(s.vraag)}</h2></div>
+        <h2>Wie is de imposter?</h2><p class="klein">Kijk naar de antwoorden op de tv.</p>
+        <div class="lijst">${(s.kandidaten || []).map((p) => `<button class="speler${p.id === s.mijnStem ? ' gekozen' : ''}" style="--k:${esc(p.kleur)}" data-op="${esc(p.id)}">${esc(p.naam)}</button>`).join('')}</div>
+        ${s.mijnStem ? '<p class="ok">Je stem is binnen. Je kunt nog wisselen.</p>' : ''}`;
+    } else {
+      html = `${kopregel(mijn)}<h1>Uitslag</h1><p>${esc(s.tekst || 'Kijk naar de tv.')}</p>`;
+    }
+    if (s.sub !== 'antwoord') antwoordAanpassen = false;
+    if (!toon(html)) return;
+    koppelWissel();
+    if ($('#verstuur')) $('#verstuur').onclick = () => {
+      const t = $('#antw').value.trim();
+      if (!t) return $('#antw').focus();
+      antwoordAanpassen = false;
+      stuur({ t: 'antwoord', tekst: t });
+      $('#antw').blur();
+    };
+    if ($('#pas')) $('#pas').onclick = () => { antwoordAanpassen = true; teken(); };
+    scherm.querySelectorAll('[data-op]').forEach((b) => (b.onclick = () => { stuur({ t: 'stem', op: b.dataset.op }); if (navigator.vibrate) navigator.vibrate(40); }));
   }
 
   async function vraagWakker() {

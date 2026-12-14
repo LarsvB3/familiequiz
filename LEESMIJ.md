@@ -8,8 +8,8 @@ Een bordspel-quiz voor op de tv: twee spellen (Kerstdiner en Familieweekend), el
 |---|---|---|---|
 | 1 | **30 Seconds** | De uitlegger ziet 5 woorden op de tv, de raders zitten met hun rug naar de tv. Elk team heeft een eigen woordenlijst. | `spatie` start, `1`–`5` vinkt woorden aan, `enter` geeft de punten |
 | 2 | **Wie is het?** | De rader staat met de rug naar de tv, het team legt bekende namen uit. 3 minuten. | `→`/`spatie` = geraden, `←` = overslaan |
-| 3 | **Ingezoomd** | De foto zoomt langzaam uit; hoe eerder goed, hoe meer punten. Het team dat achteraan staat, kiest de categorie. | `1`–`4` = dit team roept, `G` goed, `F` fout, `N` niemand |
-| 4 | **Vrij onderdeel** | Nog te bedenken. Je geeft hier handmatig punten. | knoppen op het scherm |
+| 3 | **Categorieën bieden** | 6 categorieën. Iedereen biedt geheim op zijn telefoon hoeveel antwoorden hij kan noemen. Het hoogste bod moet het waarmaken: gehaald = +10 voor je team, niet gehaald = −5. Bij een gelijk bod wint wie het eerst bood. | `spatie` verder, `→` goed antwoord, `←` toch niet. Bod zonder telefoon: onder de knop op het scherm |
+| 4 | **Imposter** | Iedereen krijgt een vraag op zijn telefoon; één persoon (de imposter) krijgt een net andere. Iedereen antwoordt, de antwoorden komen op de tv, daarna stem je op je telefoon wie de imposter is. Stem je op een onschuldige, dan kost dat je team −2. Overleeft de imposter tot de laatste 3, dan krijgt zijn team +15. Bij 25 mensen speel je in groepjes van ongeveer 6. | `spatie` verder |
 | 5 | **Snelheidsfinale** | Finalisten buzzen met hun telefoon. Goed = plek omhoog, fout = plek omlaag. Na 2 minuten valt de onderste af. | `G` goed, `F` fout, `A` toon antwoord, `spatie` verder. Zonder telefoon: cijfertoetsen als buzzer |
 
 Je kunt bij elk onderdeel kiezen welk soort spel het is. Een spelstand wordt automatisch bewaard, ook als de browser per ongeluk dichtgaat.
@@ -20,7 +20,7 @@ Open het spel, kies **Voorbereiden** bij het juiste spel en loop de tabbladen la
 
 1. **Teams**: namen, kleuren en teamleden (één per regel). De volgorde bepaalt wie wanneer uitlegt.
 2. **Bord**: standaard een spiraal. Upload je eigen ontwerp als afbeelding en klik de vakjes aan (start, dan 1 t/m 100).
-3. **Onderdelen**: woorden, namen, foto's en vragen. De lijsten per team staan dicht, zodat iemand anders de woorden voor jouw team kan invullen zonder dat jij ze ziet.
+3. **Onderdelen**: woorden, namen, categorieën, imposter-vragen en finalevragen. Categorieën, imposter-vragen en finalevragen staan dicht, zodat je zelf kunt meespelen. De lijsten per team staan dicht, zodat iemand anders de woorden voor jouw team kan invullen zonder dat jij ze ziet.
 4. **Back-up**: download een kopie. Zet hem terug als je op een andere laptop of browser speelt.
 
 Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door je eigen inhoud.
@@ -29,11 +29,15 @@ Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door j
 - Kerstdiner, 30 Seconds: 3 keer uitleggen × 3 personen × 5 woorden = **45 woorden per team**.
 - Familieweekend, 30 Seconds: 5 beurten × 5 woorden = **25 woorden per team**.
 - Wie is het?: zo'n 18 namen per beurt van 3 minuten.
-- Finale: zo'n 8 vragen per minuut, dus voor 4 finalisten (3 rondes van 2 minuten) ongeveer **50 vragen**.
+- Categorieën: 6 per spel (er staan er 8 klaar; alleen de eerste 6 worden gespeeld).
+- Imposter: per vraag twee varianten. Kerst speelt 2 potjes, familie 1 potje met groepjes. Er staan er genoeg klaar.
+- Finale: zo'n 8 vragen per minuut, dus voor 4 finalisten (3 rondes van 2 minuten) ongeveer **50 vragen**. Er staan er ruim 70 per spel klaar.
+
+Na de update van december zijn je eigen woorden en namen (onderdeel 1 en 2) bewaard. Een kopie van je oude inhoud staat in de browser onder `fq.inhoud.<spel>.voor-update`.
 
 ## Online zetten (nodig voor de telefoonbuzzers)
 
-De onderdelen 1 t/m 4 werken ook als je `index.html` gewoon opent. Voor de finale moeten telefoons de buzzerpagina kunnen openen; daarvoor moet de map online staan. Gratis opties:
+De onderdelen 1 en 2 werken ook als je `index.html` gewoon opent. Voor onderdeel 3, 4 en de finale moeten telefoons de telefoonpagina kunnen openen; daarvoor moet de map online staan. Gratis opties:
 
 - **Netlify Drop**: ga naar app.netlify.com/drop, sleep de hele map `familiequiz` erin en maak een gratis account zodat de site blijft staan. Je krijgt een adres als `https://iets.netlify.app`.
 - **GitHub Pages**: zet de map in een GitHub-repository en zet Pages aan.
@@ -53,7 +57,7 @@ De buzzers verbinden via WebRTC met de gratis openbare PeerJS-server. Laptop en 
 
 ```
 index.html          het spel (voor de tv)
-buzzer.html         de buzzer (voor telefoons)
+buzzer.html         de telefoonpagina (bieden, imposter, buzzer)
 css/stijl.css       vormgeving
 js/                 de code (opslag, bord, onderdelen, voorbereiden, netwerk)
 inhoud/voorbeeld.js voorbeeldinhoud

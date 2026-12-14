@@ -11,8 +11,10 @@
     `<header class="balk spelbalk"><button class="knop stil" data-act="lobby">← Bord</button><h1><span class="nr">${i + 1}</span>${e(FQ.inh.rondes[i].titel)}</h1><div class="info">${info}</div><div class="acties"><button class="knop stil" data-act="geluid">${FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'}</button><button class="knop stil" data-act="volledig">Volledig scherm</button></div></header>`;
   const rondeStand = (i) => {
     const p = FQ.scores(i), tot = FQ.scores();
-    return `<footer class="rondestand">${FQ.inh.teams.map((t) => `<div style="--k:${e(t.kleur)}"><span class="stip"></span><b>${e(t.naam)}</b><span>+${p[t.id]} deze ronde</span><small>vakje ${Math.min(100, tot[t.id])}</small></div>`).join('')}</footer>`;
+    return `<footer class="rondestand">${FQ.inh.teams.map((t) => `<div style="--k:${e(t.kleur)}"><span class="stip"></span><b>${e(t.naam)}</b><span>${p[t.id] < 0 ? '−' + -p[t.id] : '+' + p[t.id]} deze ronde</span><small>vakje ${Math.max(0, Math.min(100, tot[t.id]))}</small></div>`).join('')}</footer>`;
   };
+  FQ.rondeKop = kop;
+  FQ.rondeStand = rondeStand;
   const trek = (d, tid) => {
     d.rijen[tid] = d.rijen[tid] || [];
     if (d.rijen[tid].length) return d.rijen[tid].shift();
@@ -534,15 +536,12 @@
 
       let midden = '';
       if (d.fase === 'opzet') {
-        const url = FQ.buzzerUrl();
         midden = `<div class="opzet">
           <div><h2>Finalisten</h2><p class="klein">Kies per team wie er naar voren komt en zet ze in de startvolgorde (bovenaan = beste plek).</p>
             <div class="kiezers">${d.spelers.map((p) => { const t = FQ.team(p.team); return `<label style="--k:${e(t.kleur)}"><span class="stip"></span><select data-speler="${e(p.id)}">${[...new Set([...t.leden, p.naam])].map((n) => `<option ${n === p.naam ? 'selected' : ''}>${e(n)}</option>`).join('')}</select></label>`; }).join('')}</div>
             ${ladder()}
             <button class="knop stil" data-act="herstel">Standaard finalisten</button></div>
-          <div class="qrvak"><h2>Buzzers</h2><p>Scan met de telefoon en kies je naam.</p><div class="qr">${FQ.qrSvg(url)}</div>
-            <p class="url">${e(url)}</p><p class="netstatus ${FQ.net.status}">${this.netTekst()}</p>
-            ${location.protocol === 'file:' && !FQ.inh.buzzerUrl ? '<p class="waarsch-kort">Dit spel draait nu als los bestand. Telefoons kunnen het alleen openen als het spel online staat. Zie LEESMIJ.</p>' : ''}
+          <div>${FQ.qrBlok('Buzzers', 'Scan met de telefoon en kies je naam.')}
             <p class="klein">Geen telefoon? Spelers kunnen ook op de cijfertoetsen van deze laptop drukken.</p></div>
           </div>
           <div class="rij midden"><button class="knop primair groot" data-act="naarStart">Finale beginnen</button></div>`;
@@ -582,10 +581,6 @@
       }
       FQ.app.innerHTML = kop(this.i, d.fase === 'spel' || d.fase === 'start' ? `<span>Ronde ${d.ronde}</span>` : '') + `<main class="spel">${midden}</main>`;
     },
-    netTekst() {
-      const n = FQ.net.verbonden().size;
-      return { uit: 'Buzzers staan uit', verbinden: 'Verbinden met de buzzerserver…', online: `Klaar voor telefoons · ${n} verbonden`, geen: 'Buzzers niet beschikbaar', fout: 'Probleem met de buzzerserver' }[FQ.net.status] + (FQ.net.fout ? ` (${FQ.net.fout})` : '');
-    },
     netWijziging() {
       const d = this.d;
       if (!d || !['opzet', 'start'].includes(d.fase)) return;
@@ -594,10 +589,11 @@
     },
     staat() {
       const d = this.d || FQ.st.rondes[this.i]?.data;
-      if (!d) return { spelers: [], fase: 'wacht' };
+      if (!d) return null;
       return {
+        modus: 'buzzer',
         titel: FQ.inh.titel,
-        spelers: d.spelers.map((p) => ({ id: p.id, naam: p.naam, team: FQ.team(p.team).naam, kleur: FQ.team(p.team).kleur })),
+        spelers: d.spelers.map((p) => ({ id: p.id, sleutel: FQ.sleutel(p.team, p.naam), naam: p.naam, team: FQ.team(p.team).naam, kleur: FQ.team(p.team).kleur })),
         actief: d.volgorde,
         fase: FQ.huidig() === this && d.fase === 'spel' ? (this.sub === 'vraag' ? 'open' : 'dicht') : 'wacht',
         winnaar: this.sub !== 'vraag' ? this.winnaar || null : null,
@@ -812,9 +808,7 @@
       clearTimeout(this.venster);
       this.venster = null;
       this.sub = null;
-      FQ.net.onBuzz = null;
-      FQ.net.onWijziging = null;
-      setTimeout(() => FQ.net.zend(), 0);
+      FQ.net.loslaten();
     },
   };
 })();
