@@ -73,7 +73,7 @@
       bord: { afbeelding: null, vakjes: null, toonVakjes: true, ratio: 16 / 9 },
       rondes: ['dertig', 'wieishet', 'categorie', 'imposter', 'finale'].map(FQ.nieuweRonde),
       buzzerUrl: '',
-      versie: 3,
+      versie: 4,
     };
   };
 
@@ -132,18 +132,23 @@
     imposter: ['Wat is je favoriete kerstgerecht?', 'Hoeveel uur slaap je gemiddeld per nacht?', 'Welk land wil je ooit nog bezoeken?', 'Welk dier zou je als huisdier willen hebben?', 'Op welke leeftijd is iemand volwassen, vind jij?', 'Wat neem je mee naar een onbewoond eiland?'],
     finale: ['Hoeveel poten heeft een insect?', 'Wat is de hoofdstad van Canada?', 'Welke kleur krijg je als je rood en wit mengt?', 'Wat is de hoofdstad van Duitsland?', 'Wat is de hoofdstad van Zwitserland?', 'Hoeveel maanden heeft een jaar?'],
   };
+  /* Finalevragen van versie 3 (te moeilijk); worden in versie 4 vervangen. */
+  const OUD3_FINALE = ['Hoeveel geschenken krijg je in totaal in het liedje', 'Wat is de hoofdstad van Myanmar?', 'Welk element heeft het scheikundige symbool K?', 'Welk element heeft het scheikundige symbool W?', 'Wat is de hoofdstad van Marokko?', 'Wie schreef 1984?'];
   const heeftOud = (vragen, lijst) => vragen.some((v) => lijst.some((o) => String(v).trim().startsWith(o)));
 
   FQ.migreer = (inh, spel) => {
     const versie = inh.versie || 1;
-    if (versie >= 3) return [];
-    try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie === 2 ? '-2' : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
+    if (versie >= 4) return [];
+    try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie > 1 ? '-' + versie : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
     const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
     if (versie < 2) {
       if (inh.rondes[2].type === 'foto') { inh.rondes[2] = vb.rondes[2]; vervangen.push(2); }
       if (inh.rondes[3].type === 'vrij') { inh.rondes[3] = vb.rondes[3]; vervangen.push(3); }
       const f = inh.rondes[4];
       if (f.type === 'finale' && (!f.vragen.length || f.vragen.some((v) => String(v).startsWith(OUDE_FINALEVRAAG)))) f.vragen = vb.rondes[4].vragen;
+    } else if (versie === 3) {
+      const f = inh.rondes[4];
+      if (f.type === 'finale' && (!f.vragen.length || heeftOud(f.vragen, OUD3_FINALE))) f.vragen = [...vb.rondes[4].vragen];
     } else {
       [[2, 'categorie'], [3, 'imposter'], [4, 'finale']].forEach(([i, type]) => {
         const r = inh.rondes[i];
@@ -154,7 +159,7 @@
         if (type !== 'finale') vervangen.push(i);
       });
     }
-    inh.versie = 3;
+    inh.versie = 4;
     return vervangen;
   };
 
