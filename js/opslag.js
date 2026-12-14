@@ -49,7 +49,7 @@
     wieishet: { naam: 'Wie is het?', inst: { seconden: 180, beurtenPerTeam: 1, puntPerNaam: 1 } },
     foto: { naam: 'Ingezoomd', inst: { zoomSeconden: 25, startZoom: 10, maxPunten: 5, minPunten: 1, wieSpeelt: 'alle' } },
     vrij: { naam: 'Vrij onderdeel', inst: {} },
-    categorie: { naam: 'Categorieën bieden', inst: { aantal: 6, seconden: 60, puntenGehaald: 10, puntenMis: 5 } },
+    categorie: { naam: 'Categorieën bieden', inst: { aantal: 6, seconden: 90, puntenGehaald: 10, puntenMis: 5 } },
     imposter: { naam: 'Imposter', inst: { groep: 6, herhalen: 1, overblijvers: 3, winst: 15, straf: 2 } },
     finale: { naam: 'Snelheidsfinale', inst: { seconden: 120, spelersPerTeam: 1, punten: '25, 15, 8, 0', klokStopt: false, naFout: 'volgende' } },
   };
@@ -73,7 +73,7 @@
       bord: { afbeelding: null, vakjes: null, toonVakjes: true, ratio: 16 / 9 },
       rondes: ['dertig', 'wieishet', 'categorie', 'imposter', 'finale'].map(FQ.nieuweRonde),
       buzzerUrl: '',
-      versie: 2,
+      versie: 3,
     };
   };
 
@@ -126,15 +126,35 @@
   /* Versie 2: ronde 3 wordt Categorieën bieden, ronde 4 Imposter, en de finale krijgt nieuwe vragen.
      Ronde 1 en 2, de teams en het bord blijven precies zoals ze waren. */
   const OUDE_FINALEVRAAG = 'Hoeveel rendieren trekken de slee van de kerstman, Rudolph niet meegeteld?';
+  /* Herkenning van oude voorbeeldinhoud (versie 2), zodat alleen die wordt vervangen. */
+  const OUD2 = {
+    categorie: ['Provincies van Nederland', 'Rendieren van de kerstman', 'Planeten van ons zonnestelsel', 'De elf steden van de Elfstedentocht', 'Landen die aan Duitsland grenzen', 'Bewoonde Nederlandse Waddeneilanden', 'Schaakstukken', 'Sterrenbeelden van de dierenriem', 'Dieren van de Chinese dierenriem', 'Landen van de Europese Unie', 'De Harry Potter-boeken', 'Landen in Zuid-Amerika', 'Koningen en koninginnen van Nederland sinds 1813', 'Kleuren van de Olympische ringen', 'Officiële talen van België'],
+    imposter: ['Wat is je favoriete kerstgerecht?', 'Hoeveel uur slaap je gemiddeld per nacht?', 'Welk land wil je ooit nog bezoeken?', 'Welk dier zou je als huisdier willen hebben?', 'Op welke leeftijd is iemand volwassen, vind jij?', 'Wat neem je mee naar een onbewoond eiland?'],
+    finale: ['Hoeveel poten heeft een insect?', 'Wat is de hoofdstad van Canada?', 'Welke kleur krijg je als je rood en wit mengt?', 'Wat is de hoofdstad van Duitsland?', 'Wat is de hoofdstad van Zwitserland?', 'Hoeveel maanden heeft een jaar?'],
+  };
+  const heeftOud = (vragen, lijst) => vragen.some((v) => lijst.some((o) => String(v).trim().startsWith(o)));
+
   FQ.migreer = (inh, spel) => {
-    if ((inh.versie || 1) >= 2) return [];
-    try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update', JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
+    const versie = inh.versie || 1;
+    if (versie >= 3) return [];
+    try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie === 2 ? '-2' : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
     const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
-    if (inh.rondes[2].type === 'foto') { inh.rondes[2] = vb.rondes[2]; vervangen.push(2); }
-    if (inh.rondes[3].type === 'vrij') { inh.rondes[3] = vb.rondes[3]; vervangen.push(3); }
-    const f = inh.rondes[4];
-    if (f.type === 'finale' && (!f.vragen.length || f.vragen.some((v) => String(v).startsWith(OUDE_FINALEVRAAG)))) f.vragen = vb.rondes[4].vragen;
-    inh.versie = 2;
+    if (versie < 2) {
+      if (inh.rondes[2].type === 'foto') { inh.rondes[2] = vb.rondes[2]; vervangen.push(2); }
+      if (inh.rondes[3].type === 'vrij') { inh.rondes[3] = vb.rondes[3]; vervangen.push(3); }
+      const f = inh.rondes[4];
+      if (f.type === 'finale' && (!f.vragen.length || f.vragen.some((v) => String(v).startsWith(OUDE_FINALEVRAAG)))) f.vragen = vb.rondes[4].vragen;
+    } else {
+      [[2, 'categorie'], [3, 'imposter'], [4, 'finale']].forEach(([i, type]) => {
+        const r = inh.rondes[i];
+        if (r.type !== type || (r.vragen.length && !heeftOud(r.vragen, OUD2[type]))) return;
+        r.vragen = [...vb.rondes[i].vragen];
+        if (type === 'imposter') r.inst = { ...r.inst, ...vb.rondes[i].inst };
+        if (type === 'categorie' && r.inst.seconden === 60) r.inst.seconden = 90;
+        if (type !== 'finale') vervangen.push(i);
+      });
+    }
+    inh.versie = 3;
     return vervangen;
   };
 

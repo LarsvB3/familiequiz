@@ -30,6 +30,8 @@
   .kaart h2 { font-size: 1.5rem; }
   .stepper { display: flex; align-items: center; gap: 1rem; }
   .stepper button { width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: inherit; font: 700 2rem Fredoka, sans-serif; }
+  .stepper.klein { gap: 5.5rem; margin-top: -.4rem; }
+  .stepper.klein button { width: 56px; height: 40px; border-radius: 20px; font-size: 1.1rem; }
   .stepper output { font: 700 4.5rem Fredoka, sans-serif; min-width: 2ch; color: var(--k); }
   textarea, input[type=text] { -webkit-user-select: text; user-select: text; width: min(100%, 26rem); min-height: 64px; font: 600 20px Nunito, sans-serif; border-radius: 1rem; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; padding: .7rem 1rem; resize: none; }
   #buzz { width: min(78vw, 58vh); aspect-ratio: 1; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--k) 70%, #fff), var(--k) 55%, color-mix(in srgb, var(--k) 70%, #000)); color: #fff; font: 700 clamp(2rem, 11vw, 3.6rem) Fredoka, sans-serif; text-shadow: 0 2px 4px rgba(0,0,0,.4); box-shadow: 0 1.2rem 0 color-mix(in srgb, var(--k) 55%, #000), 0 1.5rem 2.5rem rgba(0,0,0,.5); transition: transform .06s, box-shadow .06s, filter .2s; }
@@ -195,12 +197,13 @@
   function bieden(s, mijn) {
     scherm.className = '';
     if (bodCat !== s.categorie) { bodCat = s.categorie; bodKeuze = null; }
-    if (bodKeuze === null) bodKeuze = s.mijnBod || 3;
+    if (bodKeuze === null) bodKeuze = s.mijnBod || 5;
     let html;
     if (s.fase === 'open') {
       html = `${kopregel(mijn)}<div class="kaart"><p class="klein">Categorie ${s.nr}</p><h2>${esc(s.categorie)}</h2></div>
         <p>Hoeveel kun jij er noemen?</p>
         <div class="stepper"><button id="min" aria-label="Minder">−</button><output>${bodKeuze}</output><button id="plus" aria-label="Meer">+</button></div>
+        <div class="stepper klein"><button id="min5" aria-label="5 minder">−5</button><button id="plus5" aria-label="5 meer">+5</button></div>
         <button class="hoofd" id="bied" ${s.mijnBod === bodKeuze ? 'disabled' : ''}>${s.mijnBod ? (s.mijnBod === bodKeuze ? 'Bod staat' : 'Bod aanpassen') : 'Bied ' + bodKeuze}</button>
         ${s.mijnBod ? `<p class="ok">Je bod van ${s.mijnBod} is binnen. Niemand ziet het.</p><p class="klein">Je kunt het aanpassen tot het bieden sluit.</p>` : '<p class="klein">Niemand ziet wat jij biedt. Niet overleggen!</p>'}`;
     } else if (s.fase === 'dicht' && s.winnaar) {
@@ -216,6 +219,8 @@
     const zet = (n) => { bodKeuze = Math.max(1, Math.min(99, n)); teken(); };
     if ($('#min')) $('#min').onclick = () => zet(bodKeuze - 1);
     if ($('#plus')) $('#plus').onclick = () => zet(bodKeuze + 1);
+    if ($('#min5')) $('#min5').onclick = () => zet(bodKeuze - 5);
+    if ($('#plus5')) $('#plus5').onclick = () => zet(bodKeuze + 5);
     if ($('#bied')) $('#bied').onclick = () => { stuur({ t: 'bod', n: bodKeuze }); if (navigator.vibrate) navigator.vibrate(40); };
   }
 

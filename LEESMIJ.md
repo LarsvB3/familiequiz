@@ -29,7 +29,7 @@ Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door j
 - Kerstdiner, 30 Seconds: 3 keer uitleggen × 3 personen × 5 woorden = **45 woorden per team**.
 - Familieweekend, 30 Seconds: 5 beurten × 5 woorden = **25 woorden per team**.
 - Wie is het?: zo'n 18 namen per beurt van 3 minuten.
-- Categorieën: 6 per spel (er staan er 8 klaar; alleen de eerste 6 worden gespeeld).
+- Categorieën: 6 per spel, elk met zo'n 20 tot 50 antwoorden; je hebt 90 seconden. Er staan er 8 klaar; alleen de eerste 6 worden gespeeld.
 - Imposter: per vraag twee varianten. Kerst speelt 2 potjes, familie 1 potje met groepjes. Er staan er genoeg klaar.
 - Finale: zo'n 8 vragen per minuut, dus voor 4 finalisten (3 rondes van 2 minuten) ongeveer **50 vragen**. Er staan er ruim 70 per spel klaar.
 
