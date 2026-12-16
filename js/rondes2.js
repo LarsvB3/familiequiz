@@ -520,7 +520,7 @@
         if (ronde.uit === pot.imposter) {
           pot.einde = 'groep';
           const im = speler(pot.imposter);
-          FQ.moment('verlies', { titel: 'Imposter ontmaskerd!', tekst: `${e(im.naam)} was de imposter en is eruit gestemd.`, namen: [im.naam], kleur: im.kleur });
+          FQ.moment('winst', { titel: 'Imposter ontmaskerd!', tekst: `${e(im.naam)} was de imposter en is eruit gestemd.`, namen: [im.naam], kleur: im.kleur });
         } else if (this.actief(pot).length <= s.overblijvers) {
           pot.einde = 'imposter';
           FQ.geefPunten(this.i, speler(pot.imposter).teamId, Math.abs(s.winst), `Imposter wint (${speler(pot.imposter).naam})`);
