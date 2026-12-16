@@ -161,7 +161,8 @@
       if (d.fase === 'spelen' && d.teller >= d.winnaar.n) {
         this.timer?.stop();
         d.fase = 'controle';
-        FQ.geluid.fanfare();
+        FQ.geluid.winst();
+        d.winstGespeeld = true;
       }
       FQ.bewaar();
       this.render();
@@ -254,7 +255,9 @@
         d.resultaat = { gehaald, punten };
         d.resultaten.push({ categorie: this.c.naam, speler: w.id, bod: d.winnaar.n, genoemd: d.teller, punten });
         d.fase = 'uitslag';
-        gehaald ? FQ.geluid.goed() : FQ.geluid.fout();
+        if (!gehaald) FQ.geluid.verlies();
+        else if (!d.winstGespeeld) FQ.geluid.winst();
+        d.winstGespeeld = false;
         FQ.bewaar();
         this.render();
         FQ.net.zend();
@@ -517,12 +520,12 @@
         Object.entries(ronde.straf).forEach(([tid, n]) => FQ.geefPunten(this.i, tid, -n, 'Imposter: stem op een onschuldige'));
         if (ronde.uit === pot.imposter) {
           pot.einde = 'groep';
-          FQ.geluid.fanfare();
+          FQ.geluid.winst();
         } else if (this.actief(pot).length <= s.overblijvers) {
           pot.einde = 'imposter';
           FQ.geefPunten(this.i, speler(pot.imposter).teamId, Math.abs(s.winst), `Imposter wint (${speler(pot.imposter).naam})`);
-          FQ.geluid.fanfare();
-        } else FQ.geluid.fout();
+          FQ.geluid.winst();
+        } else FQ.geluid.verlies();
         d.sub = 'uitslag';
         FQ.bewaar();
         this.render();

@@ -44,5 +44,108 @@
       return () => clearInterval(iv);
     },
     fanfare() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => this.toon(f, i === 5 ? 0.8 : 0.18, 'triangle', 0.22, i * 0.15)); },
+
+    /* Ruis (voor klikjes, plofjes en het rinkelen van glazen). */
+    ruis(duur, vol = 0.2, na = 0, filterFreq = 2000, type = 'bandpass') {
+      if (!this.aan || !this.ctx) return;
+      const c = this.ctx, t = c.currentTime + na, n = Math.max(1, Math.floor(c.sampleRate * duur));
+      const buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = buf;
+      f.type = type;
+      f.frequency.value = filterFreq;
+      g.gain.value = vol;
+      src.connect(f).connect(g).connect(c.destination);
+      src.start(t);
+    },
+    /* Pion zet een stap: houten 'tok', vooruit steeds iets hoger, achteruit lager. */
+    stap(n = 0, terug = false) {
+      const f = terug ? Math.max(180, 520 - n * 25) : Math.min(1400, 480 + n * 32);
+      this.toon(f, 0.09, 'sine', 0.3, 0, f * 0.6);
+      this.ruis(0.025, 0.12, 0, f * 2.5);
+    },
+    /* Pion komt aan: plof + belletje. */
+    land() {
+      this.toon(140, 0.25, 'sine', 0.35, 0, 60);
+      this.ruis(0.08, 0.15, 0, 400, 'lowpass');
+      this.toon(1320, 0.35, 'triangle', 0.1, 0.08);
+    },
+    /* Tikkende klok; intens loopt van 0 (net begonnen) tot 1 (bijna op). */
+    klok(intens, oneven) {
+      const i = Math.max(0, Math.min(1, intens));
+      const f = (oneven ? 700 : 900) + i * 700;
+      this.toon(f, 0.035 + i * 0.03, 'square', 0.025 + i * 0.1);
+      if (i > 0.85) this.toon(55 + i * 30, 0.18, 'sine', 0.35 * i); // hartslag in de laatste seconden
+    },
+    /* Glazen tegen elkaar: proost! */
+    proost() {
+      [2637, 3136, 3520].forEach((f, k) => { this.toon(f, 0.6, 'sine', 0.08, k * 0.07); this.toon(f * 1.5, 0.3, 'sine', 0.03, k * 0.07); });
+      this.ruis(0.05, 0.1, 0, 6000, 'highpass');
+    },
+    /* Achteruit: glijdend 'woeoeoe'. */
+    terug() { this.toon(600, 0.7, 'sawtooth', 0.12, 0, 120); this.toon(900, 0.7, 'triangle', 0.06, 0.05, 180); },
+
+    /* ---------- Eigen muziek bij winst en verlies ---------- */
+    // Instellingen in localStorage ('fq.muziek'), het geluidsbestand zelf in IndexedDB.
+    muziekInst() { return (FQ.ls && FQ.ls.get('fq.muziek', {})) || {}; },
+    _urls: {},
+    _speler: null,
+    async muziekUrl(soort) {
+      if (this._urls[soort]) return this._urls[soort];
+      try {
+        const blob = await FQ.img.haal('muziek:' + soort);
+        if (blob instanceof Blob) return (this._urls[soort] = URL.createObjectURL(blob));
+      } catch (e) { /* geen muziek */ }
+      return null;
+    },
+    vergeetMuziek(soort) { if (this._urls[soort]) URL.revokeObjectURL(this._urls[soort]); delete this._urls[soort]; },
+    stopMuziek(fade = 0.6) {
+      const a = this._speler;
+      if (!a) return;
+      this._speler = null;
+      clearTimeout(a._stop);
+      const v0 = a.volume, t0 = performance.now();
+      const stap = () => {
+        const f = Math.min(1, (performance.now() - t0) / (fade * 1000));
+        a.volume = Math.max(0, v0 * (1 - f));
+        if (f < 1) requestAnimationFrame(stap);
+        else a.pause();
+      };
+      stap();
+    },
+    async speelMuziek(soort) {
+      const inst = this.muziekInst()[soort];
+      if (!this.aan || !inst) return false;
+      const url = await this.muziekUrl(soort);
+      if (!url) return false;
+      this.stopMuziek(0.2);
+      const a = new Audio(url);
+      a.volume = 1;
+      a.currentTime = Math.max(0, Number(inst.start) || 0);
+      this._speler = a;
+      try { await a.play(); } catch (e) { this._speler = null; return false; }
+      a._stop = setTimeout(() => { if (this._speler === a) this.stopMuziek(1.5); }, Math.max(2, Number(inst.duur) || 15) * 1000);
+      return true;
+    },
+    /* Overwinning: eigen muziek, of anders een feestelijk deuntje. */
+    winst() {
+      this.init();
+      this.speelMuziek('winst').then((ok) => {
+        if (ok) return;
+        const m = [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1046, 0.36, 0.3], [784, 0.7, 0.12], [1046, 0.82, 0.7]];
+        m.forEach(([f, na, d]) => { this.toon(f, d, 'square', 0.12, na); this.toon(f / 2, d, 'triangle', 0.15, na); });
+        [0, 0.36, 0.82].forEach((na) => this.ruis(0.12, 0.25, na, 300, 'lowpass'));
+      });
+    },
+    /* Verlies: eigen muziek, of anders een treurige trombone. */
+    verlies() {
+      this.init();
+      this.speelMuziek('verlies').then((ok) => {
+        if (ok) return;
+        [[392, 0], [370, 0.45], [349, 0.9]].forEach(([f, na]) => this.toon(f, 0.4, 'sawtooth', 0.12, na, f * 0.97));
+        this.toon(330, 1.3, 'sawtooth', 0.12, 1.35, 300);
+      });
+    },
   };
 })();

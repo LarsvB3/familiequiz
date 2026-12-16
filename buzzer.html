@@ -50,6 +50,8 @@
   .tegel { min-height: 52px; border-radius: .8rem; border: 2px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: inherit; font: 700 1rem Nunito, sans-serif; padding: .4rem .5rem; }
   .tegel.aan { background: #3fbf72; border-color: #3fbf72; color: #fff; }
   .tegel.aan::before { content: '✓ '; }
+  .woordlijst { display: grid; gap: .55rem; width: 100%; max-width: 30rem; }
+  .woordlijst .tegel { min-height: 64px; font-size: 1.35rem; text-align: left; padding: .6rem 1rem; }
   .rij { display: flex; align-items: center; gap: .8rem; justify-content: center; flex-wrap: wrap; }
   .knopje:disabled { opacity: .35; }
   #codeveld { font-size: 22px; text-align: center; text-transform: uppercase; letter-spacing: .3em; width: 9em; min-height: 52px; border-radius: .8rem; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; }
@@ -170,6 +172,7 @@
     if (s.modus === 'bieden') return bieden(s, mijn);
     if (s.modus === 'imposter') return imposter(s, mijn);
     if (s.modus === 'wieishet') return wieishet(s, mijn);
+    if (s.modus === 'dertig') return dertig(s, mijn);
     if (toon(`${kopregel(mijn)}<h1>Je bent verbonden</h1><p>Wacht op het volgende spel. Houd deze pagina open.</p><button class="knopje" id="wissel">Andere naam kiezen</button>`)) koppelWissel();
   }
   function koppelWissel() {
@@ -268,6 +271,39 @@
     if ($('#terug')) $('#terug').onclick = () => { if (laatsteVink === null) return; stuur({ t: 'vink', k: laatsteVink, aan: false }); laatsteVink = null; };
     if ($('#extraPlus')) $('#extraPlus').onclick = () => stuur({ t: 'extra', n: 1 });
     if ($('#extraMin')) $('#extraMin').onclick = () => stuur({ t: 'extra', n: -1 });
+  }
+
+  /* 30 Seconds: de uitlegger vinkt de woorden af */
+  function dertig(s, mijn) {
+    scherm.className = '';
+    const aan = new Set(s.goed || []), pt = aan.size * s.punt;
+    let html;
+    if (s.rol === 'kijker') {
+      html = `${kopregel(mijn)}<h1>30 Seconds</h1><p>${esc(s.teamNaam)} is aan de beurt; ${esc(s.uitlegger)} legt uit. Kijk naar de tv.</p><button class="knopje" id="wissel">Andere naam kiezen</button>`;
+    } else if (s.fase === 'klaar') {
+      html = s.rol === 'uitlegger'
+        ? `${kopregel(mijn)}<h1 class="ok">Jij legt uit!</h1><p>Je team gaat met de rug naar de tv zitten. Na de start zie je hier de woorden; tik ze aan als ze geraden zijn.</p><button class="hoofd groen" id="startknop">Start de tijd</button>`
+        : `${kopregel(mijn)}<h1>Jij raadt!</h1><p>Ga met je rug naar de tv zitten. ${esc(s.uitlegger)} legt uit.</p><button class="hoofd groen" id="startknop">Start de tijd</button>`;
+    } else if (s.rol === 'rader') {
+      html = `${kopregel(mijn)}<h1>Raden!</h1><p>Niet naar de tv kijken. ${esc(s.uitlegger)} legt uit.</p><h2>${aan.size} van ${s.aantal} geraden</h2>`;
+    } else {
+      html = `${kopregel(mijn)}<h2>${s.fase === 'loopt' ? 'Tik aan wat geraden is' : 'Tijd! Klopt het?'}</h2>
+        <div class="woordlijst">${(s.woorden || []).map((w, k) => `<button class="tegel${aan.has(k) ? ' aan' : ''}" data-k="${k}">${esc(w)}</button>`).join('')}</div>
+        <p class="klein">Per ongeluk aangetikt? Nog een keer tikken haalt het weg.</p>
+        ${s.fase === 'loopt' ? '<button class="knopje" id="stopknop">Klaar, stop de tijd</button>' : `<button class="hoofd groen" id="bevestig">Klaar: ${pt} ${pt === 1 ? 'punt' : 'punten'}</button>`}`;
+    }
+    if (!toon(html)) return;
+    koppelWissel();
+    const st = $('#startknop'), sp = $('#stopknop'), bv = $('#bevestig');
+    if (st) st.onclick = () => { st.disabled = true; stuur({ t: 'start', beurt: s.beurt }); };
+    if (sp) sp.onclick = () => { sp.disabled = true; stuur({ t: 'stop', beurt: s.beurt }); };
+    if (bv) bv.onclick = () => { bv.disabled = true; stuur({ t: 'bevestig', beurt: s.beurt }); };
+    scherm.querySelectorAll('.woordlijst .tegel').forEach((b) => (b.onclick = () => {
+      const nuAan = !b.classList.contains('aan');
+      b.classList.toggle('aan', nuAan);
+      stuur({ t: 'woord', k: Number(b.dataset.k), aan: nuAan, beurt: s.beurt });
+      if (navigator.vibrate) navigator.vibrate(nuAan ? 30 : [20, 40, 20]);
+    }));
   }
 
   /* Wie is het?: het spelende team klikt door */

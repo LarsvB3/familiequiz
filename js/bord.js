@@ -39,7 +39,7 @@
       const toonRoute = !b.afbeelding || b.toonVakjes || opties.vakjes;
       const route = toonRoute
         ? `<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vk.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/></svg>` +
-          vk.map((p, i) => `<div class="vak${i === 0 ? ' start' : i === 100 ? ' finish' : i === 50 ? ' tien vijftig' : i % 10 === 0 ? ' tien' : i % 10 === 5 ? ' vijf' : ''}" style="left:${p.x}%;top:${p.y}%">${i === 0 ? 'Start' : i === 100 ? '★' : i}</div>`).join('')
+          vk.map((p, i) => { const o = FQ.bordOpdracht(i); return `<div class="vak${i === 0 ? ' start' : i === 100 ? ' finish' : o ? ' opdr o-' + o.soort + (i === 50 ? ' vijftig' : '') : ''}" style="left:${p.x}%;top:${p.y}%"${o ? ` title="${e(o.titel)}"` : ''}>${i === 0 ? 'Start' : i === 100 ? '★' : i}</div>`; }).join('')
         : '';
       const pionnen = opties.geenPionnen ? '' : FQ.inh.teams.map((t) => `<div class="pion" data-team="${e(t.id)}" style="--k:${e(t.kleur)}" title="${e(t.naam)}">${e((t.naam.replace(/^team\s+/i, '')[0] || '?').toUpperCase())}</div>`).join('');
       return `<div class="bord${b.afbeelding ? ' eigen' : ''}" style="aspect-ratio:${this.ratio()}">
@@ -79,57 +79,95 @@
         const dt = Math.max(90, Math.min(260, 5000 / stappen));
         const el = root.querySelector(`.pion[data-team="${CSS.escape(id)}"]`);
         el?.classList.add('actief');
+        const terug = doel < nu, start = nu;
+        if (terug) FQ.geluid.terug();
         while (nu !== doel) {
           if (!root.isConnected) return;
           nu += doel > nu ? 1 : -1;
           pos[id] = nu;
           this.plaats(root, pos);
-          FQ.geluid.stap();
+          FQ.geluid.stap(Math.abs(nu - start), terug);
           await FQ.wacht(dt);
         }
         el?.classList.remove('actief');
+        FQ.geluid.land();
         await FQ.wacht(350);
-        if (naAankomst && root.isConnected) await naAankomst(id, doel);
+        // Alleen bij vooruitgaan wacht er een opdracht; achteruit niet (anders blijf je hangen).
+        if (naAankomst && !terug && root.isConnected) await naAankomst(id, doel);
       }
     },
   };
 
-  /* ---------- Shotjes ---------- */
-  // 5, 15, 25 …: één shotje · 10, 20, 30 …: hele team een shot of één iemand een adtje · 50: iedereen
-  FQ.shotRegel = (vak) => (vak === 50 ? 'iedereen' : vak > 0 && vak % 10 === 0 ? 'team' : vak % 10 === 5 ? 'shot' : null);
+  /* ---------- Opdrachten op het bord ---------- */
+  // soort: drinken (zelf), uitdelen, iedereen, spel. wie: wie er (mogelijk) drinkt: team, anderen of iedereen.
+  // {t} wordt de naam van het team dat op het vakje landt.
+  FQ.OPDRACHTEN = {
+    5: { soort: 'drinken', titel: 'Opwarmertje', tekst: 'Eén iemand van <b>{t}</b> neemt een shotje. Jullie kiezen zelf wie.', glazen: 1, wie: 'team' },
+    10: { soort: 'uitdelen', titel: 'Uitdelen!', tekst: '<b>{t}</b> mag <b>2 shotjes</b> uitdelen, aan wie jullie maar willen.', glazen: 2, wie: 'anderen' },
+    15: { soort: 'drinken', titel: 'De jongste', tekst: 'De <b>jongste</b> van <b>{t}</b> neemt een shotje.', glazen: 1, wie: 'team' },
+    20: { soort: 'drinken', titel: 'Teamshot', tekst: 'Het hele team van <b>{t}</b> neemt een shot, <em>óf</em> één iemand doet een adtje.', glazen: 3, wie: 'team' },
+    25: { soort: 'spel', titel: 'Duel!', tekst: 'Eén van <b>{t}</b> daagt iemand uit een ander team uit: <b>steen, papier, schaar</b>. De verliezer neemt een shotje.', glazen: 1, wie: 'iedereen' },
+    30: { soort: 'uitdelen', titel: 'Adtje cadeau', tekst: '<b>{t}</b> wijst iemand uit een ander team aan die een <b>adtje</b> doet.', glazen: 1, wie: 'anderen' },
+    35: { soort: 'drinken', titel: 'Drinkmaatje', tekst: 'Eén van <b>{t}</b> kiest een maatje uit een ander team. Jullie nemen <b>samen</b> een shotje, armen in elkaar.', glazen: 2, wie: 'iedereen' },
+    40: { soort: 'iedereen', titel: 'Vrijstelling', tekst: '<b>Iedereen</b> neemt een shot, <b>behalve {t}</b>. Proost op jullie!', glazen: 3, wie: 'anderen' },
+    45: { soort: 'spel', titel: 'Snelste hand', tekst: 'Op 3 slaat <b>iedereen</b> met een hand op tafel. Wie als <b>laatste</b> slaat, neemt een shotje.', glazen: 1, wie: 'iedereen' },
+    50: { soort: 'iedereen', titel: 'IEDEREEN SHOTTEN!', tekst: '<b>{t}</b> is halverwege: <b>iedereen</b> in het spel neemt een shot, ook de tegenstanders!', glazen: 3, wie: 'iedereen' },
+    55: { soort: 'uitdelen', titel: 'Robin Hood', tekst: 'Het team dat <b>achteraan</b> staat, mag <b>3 shotjes</b> uitdelen. Staan jullie zelf achteraan? Dan delen jullie uit.', glazen: 3, wie: 'iedereen' },
+    60: { soort: 'spel', titel: 'Waarheid of shot', tekst: 'De tegenstanders stellen één iemand van <b>{t}</b> een persoonlijke vraag. Eerlijk antwoorden, of een shotje nemen.', glazen: 1, wie: 'team' },
+    65: { soort: 'uitdelen', titel: 'Rondje van de zaak', tekst: '<b>{t}</b> geeft <b>elk ander team</b> één shotje. Jullie kiezen wie het drinkt.', glazen: 2, wie: 'anderen' },
+    70: { soort: 'drinken', titel: 'Teamshot+', tekst: 'Het hele team van <b>{t}</b> neemt een shot. Daarna mogen jullie er <b>1 uitdelen</b>.', glazen: 3, wie: 'iedereen' },
+    75: { soort: 'drinken', titel: 'Adtje!', tekst: 'Eén iemand van <b>{t}</b> doet een <b>adtje</b>. Het team kiest wie.', glazen: 1, wie: 'team' },
+    80: { soort: 'spel', titel: 'Noem maar op', tekst: 'Eén van <b>{t}</b> kiest een categorie (bijvoorbeeld automerken). De hele kamer rond noemt iedereen er één. Wie niets weet of iets herhaalt, neemt een shotje.', glazen: 1, wie: 'iedereen' },
+    85: { soort: 'uitdelen', titel: 'Bijna thuis', tekst: '<b>{t}</b> deelt <b>één shotje per teamlid</b> uit.', glazen: 3, wie: 'anderen' },
+    90: { soort: 'drinken', titel: 'Hoogmoed', tekst: 'Wie bijna wint, betaalt: het <b>hele team</b> van <b>{t}</b> neemt een shot.', glazen: 3, wie: 'team' },
+    95: { soort: 'iedereen', titel: 'Op de winst', tekst: '<b>Iedereen behalve {t}</b> neemt een shot. Bijna bij de finish!', glazen: 3, wie: 'anderen' },
+  };
+  FQ.bordOpdracht = (vak) => FQ.OPDRACHTEN[vak] || null;
+  FQ.WEIGER_STAPPEN = 2; // vakjes terug per geweigerd shotje
 
   const glas = `<svg class="glas" viewBox="0 0 60 80" aria-hidden="true"><path class="rand" d="M6 6 L54 6 L46 74 L14 74 Z"/><clipPath id="glasvorm"><path d="M8 8 L52 8 L44.5 72 L15.5 72 Z"/></clipPath><g clip-path="url(#glasvorm)"><rect class="drank" x="0" y="20" width="60" height="60"/></g><path class="glans" d="M14 12 L18 66"/></svg>`;
 
-  FQ.alarm = (teamId, regel, vak) => new Promise((klaar) => {
+  FQ.alarm = (teamId, opdr, vak) => new Promise((klaar) => {
     const t = FQ.team(teamId);
-    const tekst = {
-      shot: ['SHOTJE!', `Eén iemand van <b>${e(t.naam)}</b> neemt een shotje.`, t.leden],
-      team: ['SHOTS!', `<b>${e(t.naam)}</b>: het hele team neemt een shot, <em>óf</em> één iemand neemt een adtje.`, t.leden],
-      iedereen: ['IEDEREEN SHOTTEN!', `${e(t.naam)} landt op vakje 50: <b>iedereen</b> in het spel neemt een shot, ook de tegenstanders!`, FQ.inh.teams.flatMap((x) => x.leden)],
-    }[regel];
+    const leden = opdr.wie === 'team' ? t.leden : opdr.wie === 'anderen' ? FQ.inh.teams.filter((x) => x.id !== teamId).flatMap((x) => x.leden) : FQ.inh.teams.flatMap((x) => x.leden);
+    const weiger = {};
     const div = document.createElement('div');
-    div.className = 'alarm ' + regel;
+    div.className = 'alarm o-' + opdr.soort;
     div.style.setProperty('--k', t.kleur);
     div.setAttribute('role', 'alertdialog');
+    const label = { drinken: 'Drinken', uitdelen: 'Uitdelen', iedereen: 'Iedereen', spel: 'Spelletje' }[opdr.soort];
     div.innerHTML = `<div class="zwaai links"></div><div class="zwaai rechts"></div>
       <div class="alarm-inhoud">
-        <p class="vakje">Vakje ${vak}</p>
-        <div class="glazen">${regel === 'shot' ? glas : glas + glas + glas}</div>
-        <h1>${tekst[0]}</h1>
-        <p class="regel">${tekst[1]}</p>
-        <div class="avarij groot">${tekst[2].map((n) => `<span>${FQ.ava(n, 'middel')}<small>${e(n)}</small></span>`).join('')}</div>
+        <p class="vakje">Vakje ${vak} · ${label}</p>
+        <div class="glazen">${glas.repeat(Math.max(1, Math.min(3, opdr.glazen || 1)))}</div>
+        <h1>${e(opdr.titel)}</h1>
+        <p class="regel">${opdr.tekst.replace(/\{t\}/g, e(t.naam))}</p>
+        ${leden.length <= 12 ? `<div class="avarij groot${leden.length > 8 ? ' veel' : ''}">${leden.map((n) => `<span>${FQ.ava(n, 'middel')}<small>${e(n)}</small></span>`).join('')}</div>` : ''}
+        <div class="weigeren"><p>Shotje geweigerd? Dan gaat dat team <b>${FQ.WEIGER_STAPPEN} vakjes terug per shotje</b>.</p>
+          <div class="weigerteams">${FQ.inh.teams.map((x) => `<div class="weigerteam" style="--k:${e(x.kleur)}"><b>${e(x.naam)}</b>
+            <button class="knop klein" data-w="${e(x.id)}" data-n="-1" aria-label="Eén minder">−</button><output data-uit="${e(x.id)}">0</output><button class="knop klein" data-w="${e(x.id)}" data-n="1" aria-label="Eén meer">+</button><small data-terug="${e(x.id)}"></small></div>`).join('')}</div></div>
         <button class="knop primair groot" data-proost>Proost! Verder <kbd>spatie</kbd></button>
       </div>`;
     document.body.append(div);
-    const stop = FQ.geluid.sirene(regel === 'iedereen' ? 6 : 4);
+    const stop = FQ.geluid.sirene(opdr.soort === 'iedereen' ? 6 : 4);
+    div.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.w;
+      weiger[id] = Math.max(0, Math.min(20, (weiger[id] || 0) + Number(b.dataset.n)));
+      div.querySelector(`[data-uit="${CSS.escape(id)}"]`).textContent = weiger[id];
+      div.querySelector(`[data-terug="${CSS.escape(id)}"]`).textContent = weiger[id] ? `${weiger[id] * FQ.WEIGER_STAPPEN} vakjes terug` : '';
+      div.querySelector('[data-proost]').innerHTML = Object.values(weiger).some(Boolean) ? 'Straf uitdelen en verder <kbd>spatie</kbd>' : 'Proost! Verder <kbd>spatie</kbd>';
+    }));
     let weg = false;
     const sluit = () => {
       if (weg) return;
       weg = true;
       stop();
       document.removeEventListener('keydown', toets, true);
+      const straf = Object.entries(weiger).filter(([, n]) => n > 0);
+      straf.forEach(([id, n]) => FQ.geefPunten(-1, id, -n * FQ.WEIGER_STAPPEN, `${n === 1 ? 'Shotje' : n + ' shotjes'} geweigerd (vakje ${vak})`));
+      if (straf.length) { FQ.geluid.terug(); FQ.geluid.verlies(); } else FQ.geluid.proost();
       div.classList.add('weg');
-      setTimeout(() => { div.remove(); klaar(); }, 300);
+      setTimeout(() => { div.remove(); klaar(straf.length > 0); }, 300);
     };
     const toets = (ev) => {
       if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); sluit(); }

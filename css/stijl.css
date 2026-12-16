@@ -347,14 +347,39 @@ body.testmodus::before { content: 'TESTMODUS · niets wordt bewaard'; position: 
 .avakeuze > span:not(.ava) { flex: 1; font-weight: 700; }
 .podium .avarij { justify-content: center; }
 
-/* Shotvakjes op het bord */
-.vak.vijf { background: #ff7a45; color: #fff; }
-.vak.vijftig { background: #e0283c; color: #fff; box-shadow: 0 0 0 .35cqw rgba(255,255,255,.8), 0 0 2cqw #e0283c; width: 4cqw; height: 4cqw; }
+/* Opdrachtvakjes op het bord */
+.vak.opdr { color: #fff; box-shadow: 0 0 0 .22cqw rgba(255,255,255,.75), 0 .2cqw .6cqw rgba(0,0,0,.4); }
+.vak.o-drinken, .shotlegenda .o-drinken { background: #e8344a; }
+.vak.o-uitdelen, .shotlegenda .o-uitdelen { background: #1fa865; }
+.vak.o-spel, .shotlegenda .o-spel { background: #8a4fe0; }
+.vak.o-iedereen, .shotlegenda .o-iedereen { background: #f08a00; }
+.vak.vijftig { box-shadow: 0 0 0 .35cqw rgba(255,255,255,.9), 0 0 2cqw #f08a00; width: 4cqw; height: 4cqw; }
 .stand .shotlegenda li { display: flex; align-items: flex-start; background: none; border: 0; padding: 0; gap: 0; }
-.shotlegenda i { flex: none; margin-top: .1rem; }
-.shotlegenda { list-style: none; margin: 0; padding: 0; font-size: .78rem; display: grid; gap: .25rem; opacity: .9; }
-.shotlegenda i { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; margin-right: .45rem; vertical-align: -.1rem; }
-.shotlegenda .vak5 { background: #ff7a45; } .shotlegenda .vak10 { background: var(--accent); } .shotlegenda .vak50 { background: #e0283c; box-shadow: 0 0 0 2px #fff; }
+.shotlegenda { list-style: none; margin: 0; padding: 0; font-size: .78rem; display: flex; flex-wrap: wrap; gap: .25rem .9rem; opacity: .9; }
+.shotlegenda .regel { flex-basis: 100%; }
+.shotlegenda i { flex: none; display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; margin: .1rem .4rem 0 0; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+
+/* Opdracht: weigeren */
+.alarm .weigeren { background: rgba(0,0,0,.45); border-radius: 1rem; padding: .6rem 1rem; font-size: 1rem; }
+.alarm .weigeren p { margin: 0 0 .4rem; }
+.weigerteams { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1.2rem; }
+.weigerteam { display: flex; align-items: center; gap: .4rem; border-left: .35rem solid var(--k); padding-left: .5rem; }
+.weigerteam output { min-width: 1.5rem; font: 700 1.4rem Fredoka, sans-serif; }
+.weigerteam small { color: #ffb4bd; font-weight: 700; min-width: 7.5rem; text-align: left; }
+.alarm.o-uitdelen { animation: alarmflitsgroen .5s steps(1) infinite, alarmin .35s ease-out; }
+@keyframes alarmflitsgroen { 0% { background: #06301b; } 50% { background: #0b0d2a; } }
+.alarm.o-uitdelen h1 { text-shadow: 0 0 1.5rem #2fe08a, 0 .4rem 0 #075a2f; }
+.alarm.o-spel { animation: alarmflitspaars .5s steps(1) infinite, alarmin .35s ease-out; }
+@keyframes alarmflitspaars { 0% { background: #250a40; } 50% { background: #0b0d2a; } }
+.alarm.o-spel h1 { text-shadow: 0 0 1.5rem #b07cff, 0 .4rem 0 #3d1670; }
+.alarm { overflow-y: auto; place-items: safe center; }
+.alarm .avarij.groot.veel { gap: .35rem .5rem; }
+.alarm .avarij.groot.veel .ava.middel { width: 2.4rem; height: 2.4rem; font-size: 1rem; }
+.alarm .avarij.groot.veel small { font-size: .7rem; }
+@media (max-height: 950px) { .alarm .glas { width: 4rem; height: 5.4rem; } .alarm h1 { font-size: clamp(3rem, 9vw, 7.5rem); } .alarm.o-iedereen h1 { font-size: clamp(2.6rem, 7vw, 6rem); } }
+.alarm .avarij.groot { max-width: 60rem; flex-wrap: wrap; }
+.alarm .avarij.groot .ava.middel { width: 3.2rem; height: 3.2rem; }
+.alarm-inhoud { gap: .6rem; padding: 1.2rem 2rem; }
 
 /* Shot-alarm */
 .alarm { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; color: #fff; background: #1a0508; animation: alarmflits .5s steps(1) infinite, alarmin .35s ease-out; }
@@ -368,7 +393,7 @@ body.testmodus::before { content: 'TESTMODUS · niets wordt bewaard'; position: 
 @keyframes zwaai { to { transform: rotate(360deg); } }
 .alarm-inhoud { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .8rem; padding: 2rem; max-width: 70rem; }
 .alarm h1 { font: 700 clamp(4rem, 12vw, 10rem) / .95 Fredoka, sans-serif; margin: 0; color: #fff; text-shadow: 0 0 1.5rem #ff2a3c, 0 .4rem 0 #7a0715; animation: schud .25s infinite, pomp .9s ease-in-out infinite; }
-.alarm.iedereen h1 { font-size: clamp(3rem, 9vw, 8rem); }
+.alarm.o-iedereen h1 { font-size: clamp(3rem, 9vw, 8rem); }
 @keyframes schud { 0%, 100% { translate: 0 0; } 25% { translate: -4px 2px; } 50% { translate: 3px -2px; } 75% { translate: -2px -3px; } }
 @keyframes pomp { 50% { scale: 1.07; } }
 .alarm .regel { font-size: clamp(1.2rem, 2.4vw, 2rem); max-width: 50rem; margin: 0; }

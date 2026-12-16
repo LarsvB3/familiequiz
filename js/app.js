@@ -50,6 +50,7 @@
     geluid() {
       FQ.geluid.aan = !FQ.geluid.aan;
       FQ.ls.set('fq.geluid', FQ.geluid.aan);
+      if (!FQ.geluid.aan) FQ.geluid.stopMuziek(0.2);
       document.querySelectorAll('[data-act="geluid"]').forEach((b) => (b.textContent = FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'));
     },
     home() { FQ.ga('start'); },
@@ -120,6 +121,7 @@
       if (this.loopt || this.klaar) return;
       this.loopt = true;
       this.t0 = performance.now();
+      if (this.aftellen) FQ.geluid.stopMuziek();
       this.iv = setInterval(() => this.stap(), 100);
       this.stap();
     }
@@ -136,10 +138,16 @@
     stap() {
       const r = this.rest;
       this.tik?.(r);
-      const s = Math.ceil(r / 1000);
-      if (s !== this.vorige) {
-        this.vorige = s;
-        if (this.aftellen && s <= 5 && s > 0) FQ.geluid.tik();
+      // Tikkende klok die sneller, hoger en harder wordt naarmate de tijd opraakt.
+      if (this.aftellen && r > 0) {
+        const sec = r / 1000, frac = r / this.totaal;
+        const iv = sec <= 5 ? 250 : sec <= 10 ? 400 : frac < 0.25 ? 550 : frac < 0.5 ? 750 : 1000;
+        const nu = performance.now();
+        if (!this.laatsteTik || nu - this.laatsteTik >= iv - 20) {
+          this.laatsteTik = nu;
+          this.tikNr = (this.tikNr || 0) + 1;
+          FQ.geluid.klok(sec <= 5 ? 0.9 + (5 - sec) / 50 : Math.min(0.85, 1 - frac), this.tikNr % 2);
+        }
       }
       if (r <= 0 && !this.klaar) {
         this.klaar = true;
@@ -240,7 +248,7 @@
         <aside class="stand">
           <h2>Stand</h2>
           <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><span class="avarij">${t.leden.map((n) => `<span title="${e(n)}">${FQ.ava(n, 'klein')}</span>`).join('')}</span></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}</span></li>`).join('')}</ol>
-          <ul class="shotlegenda"><li><i class="vak5"></i>5, 15, 25 …: één shotje</li><li><i class="vak10"></i>10, 20, 30 …: hele team een shot, of één iemand een adtje</li><li><i class="vak50"></i>50: iedereen een shot</li></ul>
+          <ul class="shotlegenda"><li><i class="o-drinken"></i>Drinken</li><li><i class="o-uitdelen"></i>Uitdelen</li><li><i class="o-spel"></i>Spelletje</li><li><i class="o-iedereen"></i>Iedereen</li><li class="regel">Elk vakje van 5 heeft een eigen opdracht. Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.</li></ul>
           ${alles ? '<button class="knop primair groot" data-act="einde">Eindstand</button>' : volgende >= 0 ? `<button class="knop primair groot" data-act="ronde" data-i="${volgende}">Naar onderdeel ${volgende + 1}</button>` : ''}
         </aside>
         <nav class="rondes" aria-label="Onderdelen">${FQ.inh.rondes.map((r, i) => `<button class="ronde-tegel ${FQ.st.rondes[i].status}" data-act="ronde" data-i="${i}"><span class="nr">${i + 1}</span><b>${e(r.titel)}</b><small>${STATUS[FQ.st.rondes[i].status]}</small></button>`).join('')}</nav>
@@ -256,9 +264,10 @@
       await FQ.wacht(700);
       const doel = {};
       FQ.inh.teams.forEach((t) => (doel[t.id] = Math.max(0, Math.min(100, sc[t.id]))));
+      let straf = false;
       await FQ.bord.animeer(bord, van, doel, async (id, vak) => {
-        const regel = FQ.shotRegel(vak);
-        if (regel) await FQ.alarm(id, regel, vak);
+        const opdr = FQ.bordOpdracht(vak);
+        if (opdr && (await FQ.alarm(id, opdr, vak))) straf = true;
       });
       if (!bord.isConnected) return;
       FQ.st.getoond = doel;
@@ -268,6 +277,8 @@
         [...ol.children].sort((a, b) => doel[b.dataset.flip] - doel[a.dataset.flip]).forEach((li) => ol.append(li));
         ol.querySelectorAll('[data-score]').forEach((s) => (s.textContent = doel[s.dataset.score]));
       });
+      // Geweigerde shotjes: de pionnen lopen daarna terug.
+      if (straf) this.loop(bord, FQ.scores());
     },
     act: {
       ronde(el) {
@@ -374,7 +385,7 @@
     render(i) {
       if (i !== undefined) this.i = i;
       const p = FQ.scores(this.i), teams = [...FQ.inh.teams].sort((a, b) => p[b.id] - p[a.id]);
-      FQ.geluid.fanfare();
+      FQ.geluid.winst();
       FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel)}
       <main class="intro">
         <p class="boven">Onderdeel ${this.i + 1} is klaar</p>
@@ -403,7 +414,7 @@
         <h1>${e(rij.filter((x) => x.plek === 1).map((x) => x.t.naam).join(' en '))} ${rij.filter((x) => x.plek === 1).length > 1 ? 'winnen samen' : 'wint'}!</h1>
         <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.max(0, Math.min(100, sc[t.id]))}${sc[t.id] > 100 || sc[t.id] < 0 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><span class="avarij">${t.leden.map((n) => FQ.ava(n)).join('')}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
       </main>`;
-      FQ.geluid.fanfare();
+      FQ.geluid.winst();
       FQ.konfetti();
     },
   };

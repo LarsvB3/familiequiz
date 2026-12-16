@@ -48,7 +48,8 @@
     },
     uitleg(r) {
       const s = r.inst, n = Math.max(1, s.beurtenPerLid) * kleinsteTeam();
-      return `<p>Per beurt legt één teamlid <b>${s.woordenPerKaart} woorden</b> uit in <b>${s.seconden} seconden</b>. De woorden staan op de tv; <b>de raders zitten met hun rug naar de tv</b>.</p>
+      return `<p>Per beurt legt één teamlid <b>${s.woordenPerKaart} woorden</b> uit in <b>${s.seconden} seconden</b>. De woorden staan op de tv en op de telefoon van de uitlegger; <b>de raders zitten met hun rug naar de tv</b>.</p>
+        <p>De uitlegger vinkt geraden woorden aan op de telefoon; de tv laat meteen zien welke woorden zijn afgevinkt.</p>
         <p>Elk geraden woord is <b>${mv(s.puntPerWoord, 'vakje', 'vakjes')}</b> vooruit. Elk team krijgt <b>${n} beurten</b>, om de beurt.</p>`;
     },
     check(r) {
@@ -60,7 +61,7 @@
 
   FQ.views.r_dertig = {
     render(i) {
-      if (i !== undefined) { this.i = i; this.fase = null; this.timer?.stop(); this.timer = null; }
+      if (i !== undefined) { this.i = i; this.fase = null; this.timer?.stop(); this.timer = null; FQ.koppelNet(this); }
       const r = FQ.inh.rondes[this.i], d = (this.d = FQ.st.rondes[this.i].data), s = r.inst;
       const beurten = FQ.rondes.dertig.beurten(r);
       if (d.beurt >= beurten.length) return FQ.rondeKlaar(this.i);
@@ -69,22 +70,45 @@
       const totaal = s.seconden * 1000;
       let midden;
       if (this.fase === 'klaar') {
-        midden = `<div class="aankondiging" style="--k:${e(t.kleur)}">
+        midden = `<div class="tweekol"><div class="aankondiging" style="--k:${e(t.kleur)}">
           <p class="boven">Beurt ${d.beurt + 1} van ${beurten.length}</p>${FQ.chip(t)}
           ${FQ.ava(b.lid, 'groot')}<h2>${e(b.lid || 'Iemand uit het team')} legt uit</h2>
-          <p class="draai">Raders: ga met je rug naar de tv zitten!</p>
-          <button class="knop primair groot" data-act="start">Start de tijd <kbd>spatie</kbd></button></div>`;
+          <p class="draai">Raders: ga met je rug naar de tv zitten! ${e(b.lid || 'De uitlegger')} start en vinkt af op de telefoon.</p>
+          <button class="knop primair groot" data-act="start">Start de tijd <kbd>spatie</kbd></button></div>
+          ${FQ.qrBlok('Telefoon', 'De uitlegger vinkt de woorden af op de telefoon. Scan en kies je naam.')}</div>`;
       } else {
         const pt = d.goed.length * s.puntPerWoord;
         midden = `<div class="dertig">
           <div class="kaart30" style="--k:${e(t.kleur)}">${d.kaart.map((w, k) => `<button class="woord${d.goed.includes(k) ? ' goed' : ''}" data-act="woord" data-k="${k}"><kbd>${k + 1}</kbd><span>${e(w)}</span></button>`).join('') || '<p class="leeg">De woorden zijn op. Voeg er meer toe bij Voorbereiden.</p>'}</div>
           <div class="zijkant">${FQ.klokHtml(this.fase === 'tijd' ? 0 : this.timer ? this.timer.rest : totaal, totaal)}
           ${this.fase === 'loopt'
-            ? '<p>Klik geraden woorden aan, of druk op het cijfer.</p><button class="knop" data-act="stop">Klaar, stop de tijd</button>'
+            ? `<p>${e(b.lid || 'De uitlegger')} vinkt af op de telefoon. Hier klikken of een cijfer drukken kan ook.</p><button class="knop" data-act="stop">Klaar, stop de tijd</button>`
             : `<p class="tijdop">Tijd!</p><p>Klopt het aantal geraden woorden?</p><button class="knop primair groot" data-act="bevestig">${mv(pt, 'punt', 'punten')} geven <kbd>enter</kbd></button>`}
           </div></div>`;
       }
       FQ.app.innerHTML = kop(this.i, `${FQ.chip(t)} ${FQ.ava(b.lid, 'klein')}<span>${e(b.lid)} legt uit</span>`) + `<main class="spel">${midden}</main>` + rondeStand(this.i);
+      FQ.net.zend();
+    },
+    staat() {
+      const d = this.d, b = this.b;
+      if (!d || !b) return null;
+      return { modus: 'dertig', spelers: FQ.alleSpelers(), teamId: b.team, teamNaam: FQ.team(b.team).naam, uitlegger: b.lid, fase: this.fase, beurt: d.beurt, aantal: d.kaart ? d.kaart.length : 0, goed: d.goed, punt: FQ.inh.rondes[this.i].inst.puntPerWoord };
+    },
+    rol(id) {
+      const p = FQ.alleSpelers().find((x) => x.id === id);
+      if (!p || !this.b || p.teamId !== this.b.team) return 'kijker';
+      return p.naam === this.b.lid ? 'uitlegger' : 'rader';
+    },
+    // Alleen de uitlegger krijgt de woorden op de telefoon.
+    persoonlijk(id) { const rol = this.rol(id); return { rol, woorden: rol === 'uitlegger' && this.d.kaart ? this.d.kaart : [] }; },
+    actie(id, m) {
+      const rol = this.rol(id);
+      if (rol === 'kijker' || Number(m.beurt) !== this.d.beurt) return;
+      if (m.t === 'start') { if (this.fase === 'klaar') this.act.start.call(this); return; }
+      if (rol !== 'uitlegger' || this.fase === 'klaar') return;
+      if (m.t === 'woord') { if (this.d.goed.includes(Number(m.k)) !== !!m.aan) this.act.woord.call(this, { dataset: { k: m.k } }); }
+      else if (m.t === 'stop' && this.fase === 'loopt') this.act.stop.call(this);
+      else if (m.t === 'bevestig' && this.fase === 'tijd') this.act.bevestig.call(this);
     },
     act: {
       start() {
@@ -126,6 +150,8 @@
       },
       bevestig() {
         const r = FQ.inh.rondes[this.i], d = this.d;
+        if (d.kaart.length && d.goed.length === d.kaart.length) FQ.geluid.winst();
+        else if (!d.goed.length) FQ.geluid.verlies();
         FQ.geefPunten(this.i, this.b.team, d.goed.length * r.inst.puntPerWoord, `30 Seconds – ${this.b.lid}`);
         d.resultaten.push({ team: this.b.team, lid: this.b.lid, woorden: d.kaart, goed: d.goed });
         d.beurt++;
@@ -145,7 +171,7 @@
         else if (this.fase === 'tijd') this.act.bevestig.call(this);
       }
     },
-    weg() { this.timer?.stop(); },
+    weg() { this.timer?.stop(); FQ.net.loslaten(); },
   };
 
   /* ================= WIE IS HET? ================= */
@@ -729,10 +755,10 @@
       if (d.volgorde.length <= 1) {
         if (d.volgorde[0]) d.plaats[d.volgorde[0]] = 1;
         d.fase = 'einde';
-        FQ.geluid.fanfare();
+        FQ.geluid.winst();
       } else {
         d.fase = 'af';
-        FQ.geluid.fout();
+        FQ.geluid.verlies();
       }
       FQ.bewaar();
       FQ.flip(() => this.render());

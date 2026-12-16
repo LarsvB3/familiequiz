@@ -6,7 +6,7 @@ Een bordspel-quiz voor op de tv: twee spellen (Kerstdiner en Familieweekend), el
 
 | # | Onderdeel | Hoe het werkt | Bediening |
 |---|---|---|---|
-| 1 | **30 Seconds** | De uitlegger ziet 5 woorden op de tv, de raders zitten met hun rug naar de tv. Elk team heeft een eigen woordenlijst. | `spatie` start, `1`–`5` vinkt woorden aan, `enter` geeft de punten |
+| 1 | **30 Seconds** | De uitlegger ziet 5 woorden op de tv én op de eigen telefoon, de raders zitten met hun rug naar de tv. De uitlegger start de tijd en vinkt geraden woorden af op de telefoon; de tv laat dat meteen zien. Elk team heeft een eigen woordenlijst. | `spatie` start, `1`–`5` vinkt woorden aan, `enter` geeft de punten |
 | 2 | **Wie is het?** | De rader staat met de rug naar de tv, het team legt bekende namen uit. 3 minuten. Het team doet alles zelf op de telefoon: de tijd starten, *Goed!* of *Pas*, en na afloop foute namen wegtikken en de punten bevestigen. Passen kan pas na 10 seconden per naam. | `→`/`spatie` = geraden, `←` = overslaan (na 10 s) |
 | 3 | **Categorieën bieden** | 6 categorieën. Iedereen biedt geheim op zijn telefoon hoeveel antwoorden hij kan noemen. Het hoogste bod moet het waarmaken: gehaald = +10 voor je team, niet gehaald = −5. Bij een gelijk bod wint wie het eerst bood. De bieder zit met de rug naar de tv; het team vinkt op de telefoon de genoemde antwoorden aan (nog een keer tikken of *Ongedaan* haalt het weg). | `spatie` verder, antwoorden aanklikken, `→`/`←` ander goed antwoord +1/−1. Bod zonder telefoon: onder de knop op het scherm |
 | 4 | **Imposter** | Iedereen krijgt een vraag op zijn telefoon; één persoon (de imposter) krijgt een net andere. Iedereen antwoordt en de antwoorden komen op de tv. Na 2 vragen stem je voor het eerst op je telefoon wie de imposter is, daarna na elke nieuwe vraag. De imposter blijft het hele potje dezelfde persoon. Bij het stemmen zie je ook de eerdere antwoorden van iedereen. Stem je op een onschuldige, dan kost dat je team −2. Overleeft de imposter tot de laatste 3, dan krijgt zijn team +15. Bij 25 mensen speel je in groepjes van ongeveer 6. | `spatie` verder |
@@ -35,10 +35,11 @@ Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door j
 
 Na de update van december zijn je eigen woorden en namen (onderdeel 1 en 2) bewaard. Een kopie van je oude inhoud staat in de browser onder `fq.inhoud.<spel>.voor-update`.
 
-## Poppetjes en shotjes
+## Poppetjes, opdrachten en shotjes
 
 - **Poppetjes**: bij Voorbereiden → Teams kies je per speler een plaatje (PNG met doorzichtige achtergrond is het mooist). Het poppetje staat overal waar de naam staat, ook op de telefoons.
-- **Shotvakjes**: land je op 5, 15, 25 … dan neemt één iemand van het team een shotje. Op 10, 20, 30 … neemt het hele team een shot, of één iemand een adtje. Op 50 neemt iedereen een shot, ook de tegenstanders. Er gaat dan een alarm af op de tv; met `spatie` ga je verder.
+- **Opdrachtvakjes**: elk vakje van 5 (5, 10, 15 … 95) heeft een eigen opdracht: zelf drinken (rood), uitdelen (groen), een spelletje (paars) of iedereen (oranje). Op 50 neemt iedereen een shot, ook de tegenstanders. Er gaat dan een alarm af op de tv; met `spatie` ga je verder. Je krijgt alleen een opdracht als je vooruit op het vakje landt.
+- **Shotje weigeren**: wil een team een shotje niet nemen, dan gaat dat team **2 vakjes terug per geweigerd shotje**. Vul op het alarmscherm per team in hoeveel shotjes er geweigerd zijn; de pion loopt daarna terug.
 
 ## Testen en opnieuw beginnen
 
@@ -59,7 +60,8 @@ De buzzers verbinden via WebRTC met de gratis openbare PeerJS-server. Laptop en 
 ## Op de avond zelf
 
 - Laptop via HDMI aan de tv, knop **Volledig scherm**.
-- Geluid gaat via de laptop of tv; zet het uit met **Geluid aan/uit**.
+- Geluid gaat via de laptop of tv; zet het uit met **Geluid aan/uit**. De klok tikt steeds sneller en harder naarmate de tijd opraakt.
+- Eigen muziek bij een overwinning en bij pech: **Voorbereiden → Geluid**. Kies een geluidsbestand en vul in waar het refrein begint en hoe lang het moet spelen. Het bestand blijft alleen in deze browser (niet in de back-up).
 - Ging er iets mis met de punten? **Punten aanpassen** op het bordscherm. Elke wijziging is terug te draaien.
 - Na elk onderdeel loopt de pion vanzelf over het bord.
 
