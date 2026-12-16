@@ -326,6 +326,8 @@
         <h2>Wie is de imposter?</h2><p class="klein">Kijk naar de antwoorden op de tv.</p>
         <div class="lijst">${(s.kandidaten || []).map((p) => `<button class="speler${p.id === s.mijnStem ? ' gekozen' : ''}" style="--k:${esc(p.kleur)}" data-op="${esc(p.id)}">${ava(p.naam)}${esc(p.naam)}</button>`).join('')}</div>
         ${s.mijnStem ? '<p class="ok">Je stem is binnen. Je kunt nog wisselen.</p>' : ''}`;
+    } else if (s.sub === 'tussen') {
+      html = `${kopregel(mijn)}<h1>Antwoorden</h1><p>${esc(s.tekst || 'Kijk naar de tv.')}</p>`;
     } else {
       html = `${kopregel(mijn)}<h1>Uitslag</h1><p>${esc(s.tekst || 'Kijk naar de tv.')}</p>`;
     }

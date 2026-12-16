@@ -301,13 +301,15 @@
     uitleg(r) {
       const s = r.inst;
       return `<p>Iedereen krijgt een vraag op de telefoon en typt een kort antwoord. <b>Eén speler, de imposter, krijgt een net andere vraag</b> en weet dat zelf niet.</p>
-        <p>Bekijk de antwoorden op de tv en stem op je telefoon op wie volgens jou de imposter is. Wie de meeste stemmen krijgt, ligt eruit. Daarna volgt een nieuwe vraag.</p>
+        <p>De antwoorden komen op de tv. Na <b>${mv(Math.max(1, s.eersteStemNa || 1), 'vraag', 'vragen')}</b> stem je op je telefoon op wie volgens jou de imposter is; wie de meeste stemmen krijgt, ligt eruit. Daarna komt er steeds een nieuwe vraag en stem je opnieuw.</p>
+        <p><b>De imposter blijft het hele potje dezelfde persoon.</b> Misschien heeft hij het na een paar vragen door…</p>
         <p>Elke stem op iemand die géén imposter is, kost je team <b>−${s.straf}</b>. Overleeft de imposter tot de laatste ${s.overblijvers}, dan krijgt zijn team <b>+${s.winst}</b>.</p>`;
     },
     check(r) {
       const w = [], n = FQ.alleSpelers().length, paren = FQ.rondes.imposter.paren(r).length;
       if (n < r.inst.overblijvers + 1) w.push(`Er zijn minstens ${r.inst.overblijvers + 1} spelers nodig.`);
-      const nodig = Math.max(0, n - r.inst.overblijvers * Math.max(1, Math.round(n / Math.max(1, r.inst.groep)))) * Math.max(1, r.inst.herhalen);
+      const potjes = Math.max(1, Math.round(n / Math.max(1, r.inst.groep))), perPotje = Math.max(1, r.inst.eersteStemNa || 1) - 1 + Math.max(1, Math.ceil(n / potjes) - r.inst.overblijvers);
+      const nodig = potjes * perPotje * Math.max(1, r.inst.herhalen);
       if (paren < nodig) w.push(`Er zijn ${paren} vraagparen; reken op ongeveer ${nodig}.`);
       return w;
     },
@@ -338,7 +340,8 @@
         if (d.sub === 'start') {
           midden = `<div class="aankondiging"><p class="boven">Potje ${d.p + 1} van ${d.potjes.length}</p><h2>Wie is de imposter?</h2>
             <div class="chips">${pot.spelers.map((id) => spelerChip(speler(id), 'klaar')).join('')}</div>
-            <p class="draai">Deze spelers: pak je telefoon. Eén van jullie krijgt een net andere vraag.</p>
+            <p class="draai">Deze spelers: pak je telefoon. Eén van jullie krijgt steeds een net andere vraag, het hele potje lang.</p>
+            <p>Na ${mv(this.eersteNa(), 'vraag', 'vragen')} stemmen jullie voor het eerst; daarna na elke nieuwe vraag.</p>
             <button class="knop primair groot" data-act="vraag">Eerste vraag <kbd>spatie</kbd></button></div>`;
         } else if (d.sub === 'antwoord') {
           const n = actief.filter((id) => ronde.antwoorden[id]).length;
@@ -346,10 +349,15 @@
             <p class="teller"><b>${n}</b> van ${actief.length} hebben geantwoord</p>
             <div class="chips">${actief.map((id) => spelerChip(speler(id), ronde.antwoorden[id] ? 'klaar' : '')).join('')}</div>
             <button class="knop primair groot" data-act="toon">Toon de antwoorden <kbd>spatie</kbd></button></div>`;
+        } else if (d.sub === 'tussen') {
+          midden = `<div class="aankondiging"><p class="boven">Vraag ${pot.rondes.length} · nog niet stemmen</p><h2>De antwoorden</h2>
+            ${this.kaarten(pot, actief, null)}
+            <p class="draai">Nog ${mv(this.eersteNa() - pot.rondes.length, 'vraag', 'vragen')} voordat jullie stemmen. De imposter blijft dezelfde.</p>
+            <button class="knop primair groot" data-act="vraag">Volgende vraag <kbd>spatie</kbd></button></div>`;
         } else if (d.sub === 'stem') {
           const n = actief.filter((id) => ronde.stemmen[id]).length;
           midden = `<div class="aankondiging"><p class="boven">Vraag ${pot.rondes.length}</p><h2>Wie is de imposter? Stem op je telefoon</h2>
-            <div class="antwoordkaarten">${actief.map((id) => { const p = speler(id); return `<div style="--k:${e(p.kleur)}" class="${ronde.stemmen[id] ? 'gestemd' : ''}"><small>${FQ.ava(p.naam, 'klein')}${e(p.naam)}</small><b>${e(ronde.antwoorden[id] || '–')}</b></div>`; }).join('')}</div>
+            ${this.kaarten(pot, actief, ronde)}
             <p class="teller"><b>${n}</b> van ${actief.length} hebben gestemd</p>
             <button class="knop primair groot" data-act="sluit">Stemmen sluiten <kbd>spatie</kbd></button></div>`;
         } else {
@@ -359,16 +367,25 @@
           const straf = Object.entries(ronde.straf || {}).filter(([, n]) => n);
           midden = `<div class="aankondiging"><p class="boven">Vraag ${pot.rondes.length} · uitslag</p>
             <div class="stembalken">${telling.map(([id, n]) => `<div style="--k:${e(speler(id).kleur)}"><span>${FQ.ava(speler(id).naam, 'klein')}${e(speler(id).naam)}</span><i style="width:${(100 * n) / max}%"></i><b>${n}</b></div>`).join('')}</div>
-            ${FQ.ava(uit.naam, 'groot')}<h2>${e(uit.naam)} ligt eruit${ronde.loting ? ' (na loting)' : ''}</h2>
+            <h2>${FQ.ava(uit.naam, 'middel')} ${e(uit.naam)} ligt eruit${ronde.loting ? ' (na loting)' : ''}</h2>
             <p class="oordeel ${ronde.uit === pot.imposter ? 'goed' : 'fout'}">${e(uit.naam)} was ${ronde.uit === pot.imposter ? '<b>wel</b>' : 'niet'} de imposter</p>
             ${straf.length ? `<p>Stemmen op een onschuldige: ${straf.map(([tid, n]) => `${FQ.chip(FQ.team(tid))} −${n}`).join(' ')}</p>` : '<p>Niemand stemde op een onschuldige.</p>'}
             ${pot.einde ? `<div class="onthulling"><p class="boven">${pot.einde === 'imposter' ? `De imposter wint! +${s.winst} voor ${e(FQ.team(imp.teamId).naam)}` : 'De groep wint!'}</p>
               ${FQ.ava(imp.naam, 'groot')}<h2>${e(imp.naam)} was de imposter</h2>
               <ul class="paren">${pot.rondes.map((ro) => { const pr = paar[ro.paar] || ['?', '?']; return `<li><span>Iedereen: ${e(pr[1 - ro.impKant])}</span><span>Imposter: ${e(pr[ro.impKant])}</span></li>`; }).join('')}</ul></div>` : ''}
+            ${pot.einde ? '' : `<p class="draai">Nog ${actief.length} spelers over. Er komt een nieuwe vraag; <b>de imposter is nog steeds dezelfde persoon</b>.</p>`}
             <button class="knop primair groot" data-act="verder">${pot.einde ? (d.p + 1 < d.potjes.length ? 'Volgend potje' : 'Afronden') : 'Volgende vraag'} <kbd>spatie</kbd></button></div>`;
         }
       }
       FQ.app.innerHTML = FQ.rondeKop(this.i, info) + `<main class="spel">${midden}</main>` + FQ.rondeStand(this.i);
+    },
+    eersteNa() { return Math.max(1, Math.round(this.r.inst.eersteStemNa || 1)); },
+    /* Antwoordkaarten: het nieuwste antwoord groot, eerdere antwoorden van dit potje klein eronder. */
+    kaarten(pot, actief, ronde) {
+      return `<div class="antwoordkaarten">${actief.map((id) => {
+        const p = speler(id), alle = pot.rondes.map((ro) => ro.antwoorden[id] || '–'), laatste = alle.pop();
+        return `<div style="--k:${e(p.kleur)}" class="${ronde && ronde.stemmen[id] ? 'gestemd' : ''}"><small>${FQ.ava(p.naam, 'klein')}${e(p.naam)}</small><b>${e(laatste)}</b>${alle.length ? `<ol class="eerder">${alle.map((a, k) => `<li><span>${k + 1}</span>${e(a)}</li>`).join('')}</ol>` : ''}</div>`;
+      }).join('')}</div>`;
     },
     mee() {
       const ids = FQ.alleSpelers().map((p) => p.id);
@@ -401,10 +418,12 @@
         let tekst = `${uit.naam} ligt eruit en was ${ronde.uit === pot.imposter ? 'de imposter!' : 'niet de imposter.'}`;
         if (pot.einde) tekst += ` ${imp.naam} was de imposter. ${pot.einde === 'imposter' ? 'De imposter wint!' : 'De groep wint!'}`;
         if (pot.einde && id === pot.imposter) tekst += ' Jij was de imposter!';
+        if (!pot.einde) tekst += ' Er komt een nieuwe vraag; de imposter is nog steeds dezelfde.';
         return { rol: pot.uit.includes(id) && ronde.uit !== id ? 'uit' : 'speler', tekst, ronde: pot.rondes.length };
       }
       if (pot.uit.includes(id)) return { rol: 'uit', tekst: 'Je bent uitgestemd. Kijk mee op de tv.' };
       if (d.sub === 'start') return { rol: 'speler', tekst: 'Jij speelt in dit potje. Kijk naar de tv.' };
+      if (d.sub === 'tussen') return { rol: 'speler', tekst: 'Bekijk de antwoorden op de tv. Er komt nog een vraag voordat jullie stemmen.', ronde: pot.rondes.length };
       const uit = {
         rol: 'speler',
         ronde: pot.rondes.length,
@@ -471,7 +490,8 @@
         FQ.net.zend();
       },
       toon() {
-        this.d.sub = 'stem';
+        const pot = this.d.potjes[this.d.p], gestemd = pot.rondes.some((ro) => ro.uit);
+        this.d.sub = !gestemd && pot.rondes.length < this.eersteNa() ? 'tussen' : 'stem';
         FQ.bewaar();
         this.render();
         FQ.net.zend();
@@ -526,7 +546,7 @@
       ev.preventDefault();
       const d = this.d;
       if (d.fase === 'opzet') this.act.start.call(this);
-      else if (d.sub === 'start') this.act.vraag.call(this);
+      else if (d.sub === 'start' || d.sub === 'tussen') this.act.vraag.call(this);
       else if (d.sub === 'antwoord') this.act.toon.call(this);
       else if (d.sub === 'stem') this.act.sluit.call(this);
       else if (d.sub === 'uitslag') this.act.verder.call(this);

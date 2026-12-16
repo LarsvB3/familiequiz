@@ -9,7 +9,7 @@ Een bordspel-quiz voor op de tv: twee spellen (Kerstdiner en Familieweekend), el
 | 1 | **30 Seconds** | De uitlegger ziet 5 woorden op de tv, de raders zitten met hun rug naar de tv. Elk team heeft een eigen woordenlijst. | `spatie` start, `1`–`5` vinkt woorden aan, `enter` geeft de punten |
 | 2 | **Wie is het?** | De rader staat met de rug naar de tv, het team legt bekende namen uit. 3 minuten. Het team klikt zelf door op de telefoon: *Goed!* of *Pas*. Passen kan pas na 10 seconden per naam. | `→`/`spatie` = geraden, `←` = overslaan (na 10 s) |
 | 3 | **Categorieën bieden** | 6 categorieën. Iedereen biedt geheim op zijn telefoon hoeveel antwoorden hij kan noemen. Het hoogste bod moet het waarmaken: gehaald = +10 voor je team, niet gehaald = −5. Bij een gelijk bod wint wie het eerst bood. De bieder zit met de rug naar de tv; het team vinkt op de telefoon de genoemde antwoorden aan (nog een keer tikken of *Ongedaan* haalt het weg). | `spatie` verder, antwoorden aanklikken, `→`/`←` ander goed antwoord +1/−1. Bod zonder telefoon: onder de knop op het scherm |
-| 4 | **Imposter** | Iedereen krijgt een vraag op zijn telefoon; één persoon (de imposter) krijgt een net andere. Iedereen antwoordt, de antwoorden komen op de tv, daarna stem je op je telefoon wie de imposter is. Stem je op een onschuldige, dan kost dat je team −2. Overleeft de imposter tot de laatste 3, dan krijgt zijn team +15. Bij 25 mensen speel je in groepjes van ongeveer 6. | `spatie` verder |
+| 4 | **Imposter** | Iedereen krijgt een vraag op zijn telefoon; één persoon (de imposter) krijgt een net andere. Iedereen antwoordt en de antwoorden komen op de tv. Na 2 vragen stem je voor het eerst op je telefoon wie de imposter is, daarna na elke nieuwe vraag. De imposter blijft het hele potje dezelfde persoon. Bij het stemmen zie je ook de eerdere antwoorden van iedereen. Stem je op een onschuldige, dan kost dat je team −2. Overleeft de imposter tot de laatste 3, dan krijgt zijn team +15. Bij 25 mensen speel je in groepjes van ongeveer 6. | `spatie` verder |
 | 5 | **Snelheidsfinale** | Finalisten buzzen met hun telefoon. Goed = plek omhoog, fout = plek omlaag. Na 2 minuten valt de onderste af. | `G` goed, `F` fout, `A` toon antwoord, `spatie` verder. Zonder telefoon: cijfertoetsen als buzzer |
 
 Je kunt bij elk onderdeel kiezen welk soort spel het is. Een spelstand wordt automatisch bewaard, ook als de browser per ongeluk dichtgaat.
@@ -30,7 +30,7 @@ Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door j
 - Familieweekend, 30 Seconds: 5 beurten × 5 woorden = **25 woorden per team**.
 - Wie is het?: zo'n 18 namen per beurt van 3 minuten.
 - Categorieën: 6 per spel, elk met zo'n 20 tot 50 antwoorden; je hebt 90 seconden. Er staan er 8 klaar; alleen de eerste 6 worden gespeeld.
-- Imposter: per vraag twee varianten. Kerst speelt 2 potjes, familie 1 potje met groepjes. Er staan er genoeg klaar.
+- Imposter: per vraag twee varianten (kerst 30, familie 45). Kerst speelt 2 potjes, familie 1 potje met groepjes. Bij **Voorbereiden → Imposter** stel je in na hoeveel vragen de eerste stemming komt (standaard 2).
 - Finale: zo'n 8 vragen per minuut, dus voor 4 finalisten (3 rondes van 2 minuten) ongeveer **50 vragen**. Er staan er ruim 70 per spel klaar.
 
 Na de update van december zijn je eigen woorden en namen (onderdeel 1 en 2) bewaard. Een kopie van je oude inhoud staat in de browser onder `fq.inhoud.<spel>.voor-update`.

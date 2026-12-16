@@ -50,7 +50,7 @@
     foto: { naam: 'Ingezoomd', inst: { zoomSeconden: 25, startZoom: 10, maxPunten: 5, minPunten: 1, wieSpeelt: 'alle' } },
     vrij: { naam: 'Vrij onderdeel', inst: {} },
     categorie: { naam: 'Categorieën bieden', inst: { aantal: 6, seconden: 90, puntenGehaald: 10, puntenMis: 5 } },
-    imposter: { naam: 'Imposter', inst: { groep: 6, herhalen: 1, overblijvers: 3, winst: 15, straf: 2 } },
+    imposter: { naam: 'Imposter', inst: { groep: 6, herhalen: 1, overblijvers: 3, winst: 15, straf: 2, eersteStemNa: 2 } },
     finale: { naam: 'Snelheidsfinale', inst: { seconden: 120, spelersPerTeam: 1, punten: '25, 15, 8, 0', klokStopt: false, naFout: 'volgende' } },
   };
   FQ.KLEUREN = ['#d7263d', '#2a9d8f', '#f4a261', '#7b5cd6', '#3a86ff', '#e76fa8'];
@@ -73,7 +73,7 @@
       bord: { afbeelding: null, vakjes: null, toonVakjes: true, ratio: 16 / 9 },
       rondes: ['dertig', 'wieishet', 'categorie', 'imposter', 'finale'].map(FQ.nieuweRonde),
       buzzerUrl: '',
-      versie: 4,
+      versie: 5,
     };
   };
 
@@ -135,11 +135,13 @@
   };
   /* Finalevragen van versie 3 (te moeilijk); worden in versie 4 vervangen. */
   const OUD3_FINALE = ['Hoeveel geschenken krijg je in totaal in het liedje', 'Wat is de hoofdstad van Myanmar?', 'Welk element heeft het scheikundige symbool K?', 'Welk element heeft het scheikundige symbool W?', 'Wat is de hoofdstad van Marokko?', 'Wie schreef 1984?'];
+  /* Imposter-vragen van versie 3 en 4; worden in versie 5 aangevuld. */
+  const OUD3_IMP = ['Wat zou jouw artiestennaam zijn als pornoster?', 'Wat zou jouw artiestennaam zijn als stripper?', 'Op een schaal van 1 tot 10: hoe goed ben jij in bed?', 'Wat is een slechte naam voor een condoommerk?', 'Wat is een goede naam voor een seksspeeltje?'];
   const heeftOud = (vragen, lijst) => vragen.some((v) => lijst.some((o) => String(v).trim().startsWith(o)));
 
   FQ.migreer = (inh, spel) => {
     const versie = inh.versie || 1;
-    if (versie >= 4) return [];
+    if (versie >= 5) return [];
     try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie > 1 ? '-' + versie : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
     const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
     if (versie < 2) {
@@ -147,9 +149,12 @@
       if (inh.rondes[3].type === 'vrij') { inh.rondes[3] = vb.rondes[3]; vervangen.push(3); }
       const f = inh.rondes[4];
       if (f.type === 'finale' && (!f.vragen.length || f.vragen.some((v) => String(v).startsWith(OUDE_FINALEVRAAG)))) f.vragen = vb.rondes[4].vragen;
-    } else if (versie === 3) {
+    } else if (versie >= 3) {
       const f = inh.rondes[4];
-      if (f.type === 'finale' && (!f.vragen.length || heeftOud(f.vragen, OUD3_FINALE))) f.vragen = [...vb.rondes[4].vragen];
+      if (versie === 3 && f.type === 'finale' && (!f.vragen.length || heeftOud(f.vragen, OUD3_FINALE))) f.vragen = [...vb.rondes[4].vragen];
+      // imposter: de oude lijst staat vooraan in de nieuwe, dus een lopend spel klopt nog
+      const im = inh.rondes[3];
+      if (im.type === 'imposter' && (!im.vragen.length || heeftOud(im.vragen, OUD3_IMP))) im.vragen = [...vb.rondes[3].vragen];
     } else {
       [[2, 'categorie'], [3, 'imposter'], [4, 'finale']].forEach(([i, type]) => {
         const r = inh.rondes[i];
@@ -160,7 +165,7 @@
         if (type !== 'finale') vervangen.push(i);
       });
     }
-    inh.versie = 4;
+    inh.versie = 5;
     return vervangen;
   };
 
