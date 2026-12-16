@@ -43,6 +43,15 @@
   .jij #status { color: #6fe39b; }
   .jij #buzz:disabled { filter: none; box-shadow: 0 0 0 .6rem #6fe39b, 0 1.2rem 0 color-mix(in srgb, var(--k) 55%, #000); }
   .ok { color: #6fe39b; font-weight: 800; }
+  .hoofd.groen { background: #3fbf72; color: #fff; min-height: 120px; font-size: 2.4rem; }
+  .hoofd.grijs { background: rgba(255,255,255,.18); color: #fff; }
+  .breed { justify-content: flex-start; }
+  .tegels { display: grid; grid-template-columns: repeat(2, 1fr); gap: .45rem; width: 100%; max-width: 30rem; }
+  .tegel { min-height: 52px; border-radius: .8rem; border: 2px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: inherit; font: 700 1rem Nunito, sans-serif; padding: .4rem .5rem; }
+  .tegel.aan { background: #3fbf72; border-color: #3fbf72; color: #fff; }
+  .tegel.aan::before { content: '✓ '; }
+  .rij { display: flex; align-items: center; gap: .8rem; justify-content: center; flex-wrap: wrap; }
+  .knopje:disabled { opacity: .35; }
   #codeveld { font-size: 22px; text-align: center; text-transform: uppercase; letter-spacing: .3em; width: 9em; min-height: 52px; border-radius: .8rem; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; }
 </style>
 </head>
@@ -65,6 +74,7 @@
   let peer = null, conn = null, staat = null, offset = 0, besteRtt = Infinity;
   let gedrukt = null, wisselen = false, kijker = false, wakeLock = null, vorigeHtml = '';
   let bodKeuze = null, bodCat = null, antwoordAanpassen = false;
+  let pasTot = 0, pasNr = -1, pasIv = null, laatsteVink = null;
 
   const q = new URLSearchParams(location.search), opties = { debug: 0 };
   if (q.get('peerhost')) { opties.host = q.get('peerhost'); opties.port = Number(q.get('peerport') || 443); opties.path = q.get('peerpath') || '/'; opties.secure = q.get('peersecure') !== '0'; }
@@ -159,6 +169,7 @@
     if (s.modus === 'buzzer') return buzzer(s, mijn);
     if (s.modus === 'bieden') return bieden(s, mijn);
     if (s.modus === 'imposter') return imposter(s, mijn);
+    if (s.modus === 'wieishet') return wieishet(s, mijn);
     if (toon(`${kopregel(mijn)}<h1>Je bent verbonden</h1><p>Wacht op het volgende spel. Houd deze pagina open.</p><button class="knopje" id="wissel">Andere naam kiezen</button>`)) koppelWissel();
   }
   function koppelWissel() {
@@ -211,6 +222,10 @@
         <div class="stepper klein"><button id="min5" aria-label="5 minder">−5</button><button id="plus5" aria-label="5 meer">+5</button></div>
         <button class="hoofd" id="bied" ${s.mijnBod === bodKeuze ? 'disabled' : ''}>${s.mijnBod ? (s.mijnBod === bodKeuze ? 'Bod staat' : 'Bod aanpassen') : 'Bied ' + bodKeuze}</button>
         ${s.mijnBod ? `<p class="ok">Je bod van ${s.mijnBod} is binnen. Niemand ziet het.</p><p class="klein">Je kunt het aanpassen tot het bieden sluit.</p>` : '<p class="klein">Niemand ziet wat jij biedt. Niet overleggen!</p>'}`;
+    } else if (s.speelt && s.rol === 'teller') {
+      return teller(s, mijn);
+    } else if (s.speelt && s.rol === 'bieder') {
+      html = `${kopregel(mijn)}<h1 class="ok">Jij bent aan de beurt!</h1><p>Ga met je rug naar de tv zitten en noem er ${s.winnaar.n}.</p><p class="klein">Je team vinkt op hun telefoon aan wat goed is. Niet op je telefoon kijken!</p><h2>${s.teller} van ${s.winnaar.n}</h2>`;
     } else if (s.fase === 'dicht' && s.winnaar) {
       const ik = s.winnaar.id === mijn.id;
       html = `${kopregel(mijn)}<div class="kaart"><p class="klein">Categorie ${s.nr}</p><h2>${esc(s.categorie)}</h2></div>
@@ -227,6 +242,71 @@
     if ($('#min5')) $('#min5').onclick = () => zet(bodKeuze - 5);
     if ($('#plus5')) $('#plus5').onclick = () => zet(bodKeuze + 5);
     if ($('#bied')) $('#bied').onclick = () => { stuur({ t: 'bod', n: bodKeuze }); if (navigator.vibrate) navigator.vibrate(40); };
+  }
+
+  /* Categorieën bieden: het team van de bieder vinkt goede antwoorden aan */
+  function teller(s, mijn) {
+    scherm.className = 'breed';
+    const aan = new Set(s.aangevinkt || []);
+    if (laatsteVink !== null && !aan.has(laatsteVink)) laatsteVink = null;
+    const html = `${kopregel(mijn)}<div class="kaart"><p class="klein">${esc(s.winnaar.naam)} noemt</p><h2>${esc(s.categorie)}</h2></div>
+      <h2>${s.teller} van ${s.winnaar.n}</h2>
+      ${s.loopt
+        ? `<p class="klein">Tik aan wat goed is. Nog een keer tikken haalt het weer weg.</p>
+           <button class="knopje" id="terug" ${laatsteVink === null ? 'disabled' : ''}>${laatsteVink === null ? 'Ongedaan maken' : 'Ongedaan: ' + esc(s.antwoorden[laatsteVink])}</button>
+           <div class="tegels">${s.antwoorden.map((a, k) => `<button class="tegel${aan.has(k) ? ' aan' : ''}" data-k="${k}">${esc(a)}</button>`).join('')}</div>
+           <div class="rij"><button class="knopje" id="extraMin" ${s.extra > 0 ? '' : 'disabled'}>−1</button><span>Ander goed antwoord: <b>${s.extra}</b></span><button class="knopje" id="extraPlus">+1</button></div>`
+        : '<h1>Klaar?</h1><p>Zodra de tijd op de tv start, verschijnen hier de antwoorden om aan te vinken.</p>'}`;
+    if (!toon(html)) return;
+    scherm.querySelectorAll('.tegel').forEach((b) => (b.onclick = () => {
+      const k = Number(b.dataset.k), nuAan = !b.classList.contains('aan');
+      b.classList.toggle('aan', nuAan);
+      laatsteVink = nuAan ? k : null;
+      stuur({ t: 'vink', k, aan: nuAan });
+      if (navigator.vibrate) navigator.vibrate(nuAan ? 30 : [20, 40, 20]);
+    }));
+    if ($('#terug')) $('#terug').onclick = () => { if (laatsteVink === null) return; stuur({ t: 'vink', k: laatsteVink, aan: false }); laatsteVink = null; };
+    if ($('#extraPlus')) $('#extraPlus').onclick = () => stuur({ t: 'extra', n: 1 });
+    if ($('#extraMin')) $('#extraMin').onclick = () => stuur({ t: 'extra', n: -1 });
+  }
+
+  /* Wie is het?: het spelende team klikt door */
+  function wieishet(s, mijn) {
+    scherm.className = '';
+    if (s.nr !== pasNr) { pasNr = s.nr; pasTot = Date.now() + (s.pasOver || 0); }
+    let html;
+    if (s.rol === 'rader') {
+      html = `${kopregel(mijn)}<h1 class="ok">Jij raadt!</h1><p>Ga met je rug naar de tv staan.</p><p class="klein">Niet op je telefoon kijken: je team klikt door.</p>`;
+    } else if (s.rol === 'kijker') {
+      html = `${kopregel(mijn)}<h1>Wie is het?</h1><p>${esc(s.teamNaam)} is aan de beurt. Kijk naar de tv.</p><button class="knopje" id="wissel">Andere naam kiezen</button>`;
+    } else if (s.fase === 'loopt') {
+      html = `${kopregel(mijn)}<p>${esc(s.rader)} raadt · de naam staat op de tv</p><h2>${s.geraden} geraden</h2>
+        <button class="hoofd groen" id="goed" data-nr="${s.nr}">Goed!</button>
+        <button class="hoofd grijs" id="pasknop" data-nr="${s.nr}" disabled>Pas</button>
+        <p class="klein">Passen kan pas na ${s.pasNa} seconden per naam.</p>`;
+    } else if (s.fase === 'tijd') {
+      html = `${kopregel(mijn)}<h1>Tijd!</h1><p>${s.geraden} geraden. Kijk naar de tv.</p>`;
+    } else {
+      html = `${kopregel(mijn)}<h1>Jullie zijn aan de beurt</h1><p>${esc(s.rader)} raadt met de rug naar de tv. Jullie leggen uit en tikken hier op <b>Goed!</b> als een naam geraden is.</p><p class="klein">Passen kan pas na ${s.pasNa} seconden per naam.</p>`;
+    }
+    clearInterval(pasIv);
+    if (!toon(html)) { if ($('#pasknop')) startPasKlok(); return; }
+    koppelWissel();
+    const g = $('#goed'), p = $('#pasknop');
+    if (g) g.onclick = () => { g.disabled = true; if (p) p.disabled = true; stuur({ t: 'goed', nr: Number(g.dataset.nr) }); if (navigator.vibrate) navigator.vibrate(40); };
+    if (p) { p.onclick = () => { if (p.disabled) return; p.disabled = true; g.disabled = true; stuur({ t: 'pas', nr: Number(p.dataset.nr) }); }; startPasKlok(); }
+  }
+  function startPasKlok() {
+    const zet = () => {
+      const p = $('#pasknop');
+      if (!p) return clearInterval(pasIv);
+      const over = pasTot - Date.now();
+      if (over > 0) { p.disabled = true; p.textContent = `Pas (over ${Math.ceil(over / 1000)} s)`; }
+      else if (p.textContent !== 'Pas') { p.disabled = false; p.textContent = 'Pas'; clearInterval(pasIv); }
+    };
+    clearInterval(pasIv);
+    zet();
+    pasIv = setInterval(zet, 250);
   }
 
   /* Imposter */

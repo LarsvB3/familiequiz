@@ -16,6 +16,7 @@
     FQ.net.start();
     setTimeout(() => FQ.net.zend(), 0);
   }
+  FQ.koppelNet = koppel;
   /* Opnieuw tekenen zonder dat een open keuzelijst of invoerveld wordt weggegooid. */
   function zachtTekenen(view) {
     if (['SELECT', 'INPUT'].includes(document.activeElement?.tagName)) return;
@@ -57,6 +58,8 @@
         koppel(this);
       }
       const r = (this.r = FQ.inh.rondes[this.i]), d = (this.d = FQ.st.rondes[this.i].data), s = r.inst;
+      if (!Array.isArray(d.aangevinkt)) d.aangevinkt = [];
+      if (typeof d.extra !== 'number') d.extra = Math.max(0, (d.teller || 0) - d.aangevinkt.length);
       const cats = FQ.rondes.categorie.lijst(r);
       if (d.idx >= cats.length) return FQ.rondeKlaar(this.i);
       const c = (this.c = cats[d.idx]), spelers = FQ.alleSpelers(), verb = FQ.net.verbonden();
@@ -77,20 +80,28 @@
       } else {
         const t = w ? FQ.team(w.teamId) : null, bod = d.winnaar?.n || 0;
         const lijst = `<div class="antwoordtegels">${c.antwoorden.map((a) => `<span>${e(a)}</span>`).join('')}</div>`;
-        if (d.fase === 'spelen') {
+        const vinklijst = `<div class="antwoordtegels klik">${c.antwoorden.map((a, k) => `<button class="${d.aangevinkt.includes(k) ? 'aan' : ''}" data-act="vink" data-k="${k}">${e(a)}</button>`).join('')}</div>`;
+        const extraRij = `<div class="rij midden extra-rij"><button class="knop stil" data-act="min" ${d.extra > 0 ? '' : 'disabled'}>−1 <kbd>←</kbd></button><span>Andere goede antwoorden (niet op de lijst): <b>${d.extra}</b></span><button class="knop" data-act="plus">+1 <kbd>→</kbd></button></div>`;
+        const loopt = s.seconden <= 0 || !!this.timer;
+        if (d.fase === 'spelen' && !loopt) {
           midden = `<div class="aankondiging">${boven}<h2 class="catnaam">${e(c.naam)}</h2>
             <div class="bieder" style="--k:${e(t.kleur)}">${FQ.ava(w.naam, 'groot')}<b>${e(w.naam)}</b> biedt <b>${bod}</b><small>${e(t.naam)}</small></div>
-            <div class="rij midden groot-rij">${s.seconden > 0 ? FQ.klokHtml(this.timer ? this.timer.rest : s.seconden * 1000, s.seconden * 1000) : ''}
+            <p class="draai">${e(w.naam)}: ga met je rug naar de tv zitten! Het team van ${e(w.naam)} vinkt de goede antwoorden aan op de telefoon.</p>
+            <button class="knop primair groot" data-act="tijd">Start de tijd <kbd>spatie</kbd></button></div>`;
+        } else if (d.fase === 'spelen') {
+          midden = `<div class="aankondiging catspel">
+            <div class="rij midden groot-rij"><div class="bieder klein-bieder" style="--k:${e(t.kleur)}">${FQ.ava(w.naam, 'middel')}<b>${e(w.naam)}</b><small>${e(t.naam)}</small></div>
+              <h2 class="catnaam">${e(c.naam)}</h2>
+              ${s.seconden > 0 ? FQ.klokHtml(this.timer ? this.timer.rest : s.seconden * 1000, s.seconden * 1000) : ''}
               <p class="stand-bod"><b>${d.teller}</b> van ${bod}</p></div>
-            <div class="rij midden">${s.seconden > 0 && !this.timer
-              ? '<button class="knop primair groot" data-act="tijd">Start de tijd <kbd>spatie</kbd></button>'
-              : `<button class="knop groot" data-act="min">Toch niet <kbd>←</kbd></button><button class="knop goed groot" data-act="plus">Goed antwoord <kbd>→</kbd></button><button class="knop stil" data-act="stop">Stoppen</button>`}</div></div>`;
+            ${vinklijst}${extraRij}
+            <button class="knop stil" data-act="stop">Stoppen</button></div>`;
         } else if (d.fase === 'controle') {
           const gehaald = d.teller >= bod;
           midden = `<div class="aankondiging">${boven}<h2 class="catnaam">${e(c.naam)}</h2>
-            <p>${e(w.naam)} bood <b>${bod}</b> en noemde er <b>${d.teller}</b>. Klopt dat? Dit zijn de antwoorden die op de lijst staan; andere goede antwoorden tellen ook.</p>
-            ${lijst}
-            <div class="rij midden"><button class="knop" data-act="min">−1</button><span class="stand-bod"><b>${d.teller}</b> van ${bod}</span><button class="knop" data-act="plus">+1</button></div>
+            <p>${e(w.naam)} bood <b>${bod}</b> en noemde er <b>${d.teller}</b>. Klopt dat? Klik een antwoord aan om het aan of uit te zetten.</p>
+            ${vinklijst}${extraRij}
+            <span class="stand-bod"><b>${d.teller}</b> van ${bod}</span>
             <button class="knop ${gehaald ? 'goed' : 'fout'} groot" data-act="bevestig">${gehaald ? `Gehaald: +${s.puntenGehaald}` : `Niet gehaald: −${Math.abs(s.puntenMis)}`} voor ${e(t.naam)} <kbd>enter</kbd></button></div>`;
         } else {
           const res = d.resultaat || {};
@@ -114,13 +125,52 @@
         nr: d.idx + 1,
         winnaar: w ? { id: w.id, naam: w.naam, team: w.team, n: d.winnaar.n } : null,
         uitslag: d.fase === 'uitslag' && d.resultaat && !d.resultaat.geen ? (d.resultaat.gehaald ? 'Gehaald!' : 'Niet gehaald') : '',
+        speelt: ['spelen', 'controle'].includes(d.fase),
+        loopt: this.magVinken(),
+        teller: d.teller,
       };
     },
+    magVinken() {
+      const d = this.d;
+      return d.fase === 'controle' || (d.fase === 'spelen' && (this.r.inst.seconden <= 0 || !!this.timer));
+    },
+    rol(id) {
+      const d = this.d;
+      if (!d?.winnaar || !['spelen', 'controle'].includes(d.fase)) return null;
+      if (id === d.winnaar.id) return 'bieder';
+      return speler(id).teamId === speler(d.winnaar.id).teamId ? 'teller' : 'kijker';
+    },
     persoonlijk(id) {
-      return { mijnBod: this.d?.biedingen[id]?.n || null };
+      const d = this.d, rol = this.rol(id), uit = { mijnBod: d?.biedingen[id]?.n || null, rol };
+      if (rol === 'teller') Object.assign(uit, { antwoorden: this.c.antwoorden, aangevinkt: d.aangevinkt, extra: d.extra });
+      return uit;
+    },
+    /* Een antwoord aan- of uitzetten (vanaf de tv of de telefoon van het team). */
+    vink(k, aan) {
+      const d = this.d;
+      if (!this.magVinken() || !(k >= 0 && k < this.c.antwoorden.length)) return;
+      const i = d.aangevinkt.indexOf(k);
+      if (aan && i < 0) { d.aangevinkt.push(k); FQ.geluid.goed(); }
+      else if (!aan && i >= 0) d.aangevinkt.splice(i, 1);
+      else return;
+      this.telOp();
+    },
+    telOp() {
+      const d = this.d;
+      d.teller = d.aangevinkt.length + d.extra;
+      if (d.fase === 'spelen' && d.teller >= d.winnaar.n) {
+        this.timer?.stop();
+        d.fase = 'controle';
+        FQ.geluid.fanfare();
+      }
+      FQ.bewaar();
+      this.render();
+      FQ.net.zend();
     },
     actie(id, m) {
       const d = this.d;
+      if (m.t === 'vink' && this.rol(id) === 'teller') return this.vink(Math.round(Number(m.k)), !!m.aan);
+      if (m.t === 'extra' && this.rol(id) === 'teller' && this.magVinken()) { d.extra = Math.max(0, d.extra + (m.n > 0 ? 1 : -1)); return this.telOp(); }
       if (m.t !== 'bod' || d.fase !== 'bieden') return;
       const n = Math.round(Number(m.n));
       if (!(n >= 1 && n <= 99)) return;
@@ -154,6 +204,8 @@
         } else {
           d.winnaar = { id: bod[0][0], n: bod[0][1].n };
           d.teller = 0;
+          d.aangevinkt = [];
+          d.extra = 0;
           d.fase = 'spelen';
           FQ.geluid.buzz();
         }
@@ -165,37 +217,35 @@
         const s = this.r.inst, tot = s.seconden * 1000;
         this.timer = new FQ.Timer(s.seconden, {
           tik: (ms) => FQ.zetKlok(ms, tot),
-          einde: () => { FQ.geluid.gong(); this.d.fase = 'controle'; FQ.bewaar(); this.render(); },
+          einde: () => { FQ.geluid.gong(); this.d.fase = 'controle'; FQ.bewaar(); this.render(); FQ.net.zend(); },
         });
         this.render();
         this.timer.start();
+        FQ.net.zend();
+      },
+      vink(el) {
+        const k = Number(el.dataset.k);
+        this.vink(k, !this.d.aangevinkt.includes(k));
       },
       plus() {
         const d = this.d;
-        if (!['spelen', 'controle'].includes(d.fase)) return;
-        if (d.fase === 'spelen' && this.r.inst.seconden > 0 && !this.timer) return;
-        d.teller++;
+        if (!this.magVinken()) return;
+        d.extra++;
         FQ.geluid.goed();
-        if (d.fase === 'spelen' && d.teller >= d.winnaar.n) {
-          this.timer?.stop();
-          d.fase = 'controle';
-          FQ.geluid.fanfare();
-        }
-        FQ.bewaar();
-        this.render();
+        this.telOp();
       },
       min() {
         const d = this.d;
-        if (!['spelen', 'controle'].includes(d.fase)) return;
-        d.teller = Math.max(0, d.teller - 1);
-        FQ.bewaar();
-        this.render();
+        if (!this.magVinken() || d.extra <= 0) return;
+        d.extra--;
+        this.telOp();
       },
       stop() {
         this.timer?.stop();
         this.d.fase = 'controle';
         FQ.bewaar();
         this.render();
+        FQ.net.zend();
       },
       bevestig() {
         const d = this.d, s = this.r.inst, w = speler(d.winnaar.id), gehaald = d.teller >= d.winnaar.n;
@@ -210,7 +260,7 @@
         FQ.net.zend();
       },
       volgende() {
-        Object.assign(this.d, { idx: this.d.idx + 1, fase: 'klaar', biedingen: {}, winnaar: null, teller: 0, resultaat: null });
+        Object.assign(this.d, { idx: this.d.idx + 1, fase: 'klaar', biedingen: {}, winnaar: null, teller: 0, aangevinkt: [], extra: 0, resultaat: null });
         this.timer = null;
         FQ.bewaar();
         this.render();
@@ -223,7 +273,7 @@
         ev.preventDefault();
         if (f === 'klaar') this.act.open.call(this);
         else if (f === 'bieden') this.act.sluit.call(this);
-        else if (f === 'spelen') (this.r.inst.seconden > 0 && !this.timer ? this.act.tijd : this.act.plus).call(this);
+        else if (f === 'spelen' && this.r.inst.seconden > 0 && !this.timer) this.act.tijd.call(this);
         else if (f === 'controle' && k === 'Enter') this.act.bevestig.call(this);
         else if (f === 'uitslag') this.act.volgende.call(this);
       } else if (k === 'ArrowRight') this.act.plus.call(this);

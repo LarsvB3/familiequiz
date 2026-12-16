@@ -149,6 +149,7 @@
   };
 
   /* ================= WIE IS HET? ================= */
+  const PAS_NA = 10; // seconden voordat je mag passen
   FQ.rondes.wieishet = {
     begin: (r) => ({ beurt: 0, ...beginRijen(r), lopend: null, resultaten: [] }),
     beurten(r) {
@@ -159,7 +160,8 @@
     uitleg(r) {
       const s = r.inst;
       return `<p>Eén teamlid staat <b>met de rug naar de tv</b> en moet raden. De rest van het team ziet een bekende naam op het scherm en legt die uit, <b>zonder de naam zelf te zeggen</b>.</p>
-        <p>Je hebt <b>${FQ.fmtTijd(s.seconden * 1000)} ${s.seconden >= 60 ? 'minuten' : 'seconden'}</b>. Elke geraden naam is <b>${mv(s.puntPerNaam, 'vakje', 'vakjes')}</b>. Overslaan mag; die naam komt later terug. Elk team krijgt ${mv(Math.max(1, s.beurtenPerTeam), 'beurt', 'beurten')}.</p>`;
+        <p>Je hebt <b>${FQ.fmtTijd(s.seconden * 1000)} ${s.seconden >= 60 ? 'minuten' : 'seconden'}</b>. Elke geraden naam is <b>${mv(s.puntPerNaam, 'vakje', 'vakjes')}</b>. Overslaan mag pas na <b>${PAS_NA} seconden</b>; die naam komt later terug. Elk team krijgt ${mv(Math.max(1, s.beurtenPerTeam), 'beurt', 'beurten')}.</p>
+        <p>Het team dat speelt, klikt zelf door op de telefoon: <b>Goed!</b> bij een geraden naam, <b>Pas</b> na ${PAS_NA} seconden.</p>`;
     },
     check(r) {
       return poolTekort(r, Math.ceil((r.inst.seconden / 180) * 18) * Math.max(1, r.inst.beurtenPerTeam), 'namen');
@@ -168,7 +170,7 @@
 
   FQ.views.r_wieishet = {
     render(i) {
-      if (i !== undefined) { this.i = i; this.fase = null; this.timer?.stop(); this.timer = null; }
+      if (i !== undefined) { this.i = i; this.fase = null; this.timer?.stop(); this.timer = null; this.nr = 0; FQ.koppelNet(this); }
       const r = FQ.inh.rondes[this.i], d = (this.d = FQ.st.rondes[this.i].data), s = r.inst;
       const beurten = FQ.rondes.wieishet.beurten(r);
       if (d.beurt >= beurten.length) return FQ.rondeKlaar(this.i);
@@ -178,15 +180,16 @@
       const totaal = s.seconden * 1000;
       let midden;
       if (this.fase === 'klaar') {
-        midden = `<div class="aankondiging" style="--k:${e(t.kleur)}"><p class="boven">Beurt ${d.beurt + 1} van ${beurten.length}</p>${FQ.chip(t)}
+        midden = `<div class="tweekol"><div class="aankondiging" style="--k:${e(t.kleur)}"><p class="boven">Beurt ${d.beurt + 1} van ${beurten.length}</p>${FQ.chip(t)}
           ${FQ.ava(b.lid, 'groot')}<h2>${e(b.lid || 'Iemand uit het team')} raadt</h2>
-          <p class="draai">${e(b.lid || 'De rader')}: ga met je rug naar de tv staan. De rest van het team legt uit.</p>
-          <button class="knop primair groot" data-act="start">Start ${FQ.fmtTijd(totaal)} <kbd>spatie</kbd></button></div>`;
+          <p class="draai">${e(b.lid || 'De rader')}: ga met je rug naar de tv staan. De rest van ${e(t.naam)} legt uit en klikt door op de telefoon.</p>
+          <button class="knop primair groot" data-act="start">Start ${FQ.fmtTijd(totaal)} <kbd>spatie</kbd></button></div>
+          ${FQ.qrBlok('Telefoon', 'Het team dat speelt, bedient de telefoon. Scan en kies je naam.')}</div>`;
       } else if (this.fase === 'loopt') {
         midden = `<div class="wie">
           <div class="naamkaart" style="--k:${e(t.kleur)}">${L.huidig ? `<span>${e(L.huidig)}</span>` : '<span class="leeg">Geen namen meer</span>'}</div>
           <div class="zijkant">${FQ.klokHtml(this.timer ? this.timer.rest : totaal, totaal)}<p class="teller"><b>${L.geraden.length}</b> geraden</p></div>
-          <div class="rij midden"><button class="knop groot" data-act="over">Overslaan <kbd>←</kbd></button><button class="knop goed groot" data-act="geraden">Geraden! <kbd>→</kbd></button></div></div>`;
+          <div class="rij midden"><button class="knop groot" id="pasknop" data-act="over" ${this.pasOver() > 0 ? 'disabled' : ''}>${this.pasTekst()}</button><button class="knop goed groot" data-act="geraden">Geraden! <kbd>→</kbd></button></div></div>`;
       } else {
         const tel = L.geraden.length - L.af.length;
         midden = `<div class="aankondiging"><p class="tijdop">Tijd!</p><p>${e(b.lid)} raadde deze namen. Klik een naam aan als die toch niet goed was.</p>
@@ -194,15 +197,54 @@
           <button class="knop primair groot" data-act="bevestig">${mv(tel * s.puntPerNaam, 'punt', 'punten')} geven <kbd>enter</kbd></button></div>`;
       }
       FQ.app.innerHTML = kop(this.i, `${FQ.chip(t)} ${FQ.ava(b.lid, 'klein')}<span>${e(b.lid)} raadt</span>`) + `<main class="spel">${midden}</main>` + rondeStand(this.i);
+      FQ.net.zend();
+    },
+    /* Passen mag pas PAS_NA seconden nadat een naam in beeld kwam. */
+    nieuweNaam() { this.sinds = Date.now(); this.nr = (this.nr || 0) + 1; },
+    pasOver() { return Math.max(0, PAS_NA * 1000 - (Date.now() - (this.sinds || 0))); },
+    pasTekst() { const o = this.pasOver(); return o > 0 ? `Overslaan kan over ${Math.ceil(o / 1000)} s` : 'Overslaan <kbd>←</kbd>'; },
+    werkPasBij() {
+      const k = document.getElementById('pasknop');
+      if (!k) return;
+      const uit = this.pasOver() > 0;
+      if (k.disabled !== uit || uit) { k.disabled = uit; k.innerHTML = this.pasTekst(); }
+    },
+    staat() {
+      const r = FQ.inh.rondes[this.i], d = this.d, b = this.b;
+      if (!d || !b) return null;
+      return {
+        modus: 'wieishet',
+        spelers: FQ.alleSpelers(),
+        teamId: b.team,
+        teamNaam: FQ.team(b.team).naam,
+        rader: b.lid,
+        fase: this.fase,
+        nr: this.nr || 0,
+        geraden: d.lopend ? d.lopend.geraden.length : 0,
+        pasOver: this.fase === 'loopt' ? this.pasOver() : 0,
+        pasNa: PAS_NA,
+      };
+    },
+    rol(id) {
+      const p = FQ.alleSpelers().find((x) => x.id === id);
+      if (!p || !this.b || p.teamId !== this.b.team) return 'kijker';
+      return p.naam === this.b.lid ? 'rader' : 'bediener';
+    },
+    persoonlijk(id) { return { rol: this.rol(id) }; },
+    actie(id, m) {
+      if (this.rol(id) !== 'bediener' || this.fase !== 'loopt' || Number(m.nr) !== this.nr) return;
+      if (m.t === 'goed') this.act.geraden.call(this);
+      else if (m.t === 'pas') this.act.over.call(this);
     },
     act: {
       start() {
         const s = FQ.inh.rondes[this.i].inst, d = this.d, totaal = s.seconden * 1000;
         d.lopend = { geraden: [], af: [], huidig: trek(d, this.b.team) };
+        this.nieuweNaam();
         FQ.bewaar();
         this.fase = 'loopt';
         this.timer = new FQ.Timer(s.seconden, {
-          tik: (ms) => FQ.zetKlok(ms, totaal),
+          tik: (ms) => { FQ.zetKlok(ms, totaal); this.werkPasBij(); },
           einde: () => { this.fase = 'tijd'; FQ.geluid.gong(); this.render(); },
         });
         this.render();
@@ -213,6 +255,7 @@
         if (this.fase !== 'loopt' || !L.huidig) return;
         L.geraden.push(L.huidig);
         L.huidig = trek(this.d, this.b.team);
+        this.nieuweNaam();
         FQ.geluid.goed();
         FQ.bewaar();
         if (!L.huidig) { this.timer.stop(); this.fase = 'tijd'; }
@@ -220,9 +263,12 @@
       },
       over() {
         const L = this.d.lopend;
-        if (this.fase !== 'loopt' || !L.huidig) return;
-        this.d.rijen[this.b.team].push(L.huidig);
+        if (this.fase !== 'loopt' || !L.huidig || this.pasOver() > 0) return;
+        const oud = L.huidig; // eerst een nieuwe naam pakken, dan pas de overgeslagen naam achteraan zetten
         L.huidig = trek(this.d, this.b.team);
+        this.d.rijen[this.b.team].push(oud);
+        if (!L.huidig) L.huidig = trek(this.d, this.b.team);
+        this.nieuweNaam();
         FQ.bewaar();
         this.render();
       },
@@ -257,7 +303,7 @@
         else this.act.bevestig.call(this);
       }
     },
-    weg() { this.timer?.stop(); },
+    weg() { this.timer?.stop(); FQ.net.loslaten(); },
   };
 
   /* ================= INGEZOOMD ================= */
