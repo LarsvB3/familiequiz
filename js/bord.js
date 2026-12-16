@@ -39,7 +39,7 @@
       const toonRoute = !b.afbeelding || b.toonVakjes || opties.vakjes;
       const route = toonRoute
         ? `<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vk.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/></svg>` +
-          vk.map((p, i) => { const o = FQ.bordOpdracht(i); return `<div class="vak${i === 0 ? ' start' : i === 100 ? ' finish' : o ? ' opdr o-' + o.soort + (i === 50 ? ' vijftig' : '') : ''}" style="left:${p.x}%;top:${p.y}%"${o ? ` title="${e(o.titel)}"` : ''}>${i === 0 ? 'Start' : i === 100 ? '★' : i}</div>`; }).join('')
+          vk.map((p, i) => { const o = FQ.bordOpdracht(i); return `<div class="vak${i === 0 ? ' start' : i === 100 ? ' finish' : o ? ' opdr o-' + o.soort + (i === 50 ? ' vijftig' : '') : ''}" style="left:${p.x}%;top:${p.y}%"${o ? ` title="${e(o.titel)}" data-act="vakInfo" data-vak="${i}"` : ''}>${i === 0 ? 'Start' : i === 100 ? '★' : i}</div>`; }).join('')
         : '';
       const pionnen = opties.geenPionnen ? '' : FQ.inh.teams.map((t) => `<div class="pion" data-team="${e(t.id)}" style="--k:${e(t.kleur)}" title="${e(t.naam)}">${e((t.naam.replace(/^team\s+/i, '')[0] || '?').toUpperCase())}</div>`).join('');
       return `<div class="bord${b.afbeelding ? ' eigen' : ''}" style="aspect-ratio:${this.ratio()}">
@@ -127,7 +127,8 @@
 
   const glas = `<svg class="glas" viewBox="0 0 60 80" aria-hidden="true"><path class="rand" d="M6 6 L54 6 L46 74 L14 74 Z"/><clipPath id="glasvorm"><path d="M8 8 L52 8 L44.5 72 L15.5 72 Z"/></clipPath><g clip-path="url(#glasvorm)"><rect class="drank" x="0" y="20" width="60" height="60"/></g><path class="glans" d="M14 12 L18 66"/></svg>`;
 
-  FQ.alarm = (teamId, opdr, vak) => new Promise((klaar) => {
+  // voorbeeld: alleen laten zien wat het vakje doet (klik op het bord); er verandert niets aan de stand.
+  FQ.alarm = (teamId, opdr, vak, voorbeeld = false) => new Promise((klaar) => {
     const t = FQ.team(teamId);
     const leden = opdr.wie === 'team' ? t.leden : opdr.wie === 'anderen' ? FQ.inh.teams.filter((x) => x.id !== teamId).flatMap((x) => x.leden) : FQ.inh.teams.flatMap((x) => x.leden);
     const weiger = {};
@@ -143,13 +144,14 @@
         <h1>${e(opdr.titel)}</h1>
         <p class="regel">${opdr.tekst.replace(/\{t\}/g, e(t.naam))}</p>
         ${leden.length <= 12 ? `<div class="avarij groot${leden.length > 8 ? ' veel' : ''}">${leden.map((n) => `<span>${FQ.ava(n, 'middel')}<small>${e(n)}</small></span>`).join('')}</div>` : ''}
-        <div class="weigeren"><p>Shotje geweigerd? Dan gaat dat team <b>${FQ.WEIGER_STAPPEN} vakjes terug per shotje</b>.</p>
+        ${voorbeeld ? '<p class="voorbeeldlabel">Voorbeeld: zo ziet dit vakje eruit als een team erop landt. Er verandert niets aan de stand.</p>' : ''}
+        <div class="weigeren"${voorbeeld ? ' hidden' : ''}><p>Shotje geweigerd? Dan gaat dat team <b>${FQ.WEIGER_STAPPEN} vakjes terug per shotje</b>.</p>
           <div class="weigerteams">${FQ.inh.teams.map((x) => `<div class="weigerteam" style="--k:${e(x.kleur)}"><b>${e(x.naam)}</b>
             <button class="knop klein" data-w="${e(x.id)}" data-n="-1" aria-label="Eén minder">−</button><output data-uit="${e(x.id)}">0</output><button class="knop klein" data-w="${e(x.id)}" data-n="1" aria-label="Eén meer">+</button><small data-terug="${e(x.id)}"></small></div>`).join('')}</div></div>
-        <button class="knop primair groot" data-proost>Proost! Verder <kbd>spatie</kbd></button>
+        <button class="knop primair groot" data-proost>${voorbeeld ? 'Sluiten' : 'Proost! Verder'} <kbd>spatie</kbd></button>
       </div>`;
     document.body.append(div);
-    const stop = FQ.geluid.sirene(opdr.soort === 'iedereen' ? 6 : 4);
+    const stop = voorbeeld ? FQ.geluid.sirene(1) : FQ.geluid.sirene(opdr.soort === 'iedereen' ? 6 : 4);
     div.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => {
       const id = b.dataset.w;
       weiger[id] = Math.max(0, Math.min(20, (weiger[id] || 0) + Number(b.dataset.n)));
@@ -163,9 +165,9 @@
       weg = true;
       stop();
       document.removeEventListener('keydown', toets, true);
-      const straf = Object.entries(weiger).filter(([, n]) => n > 0);
+      const straf = voorbeeld ? [] : Object.entries(weiger).filter(([, n]) => n > 0);
       straf.forEach(([id, n]) => FQ.geefPunten(-1, id, -n * FQ.WEIGER_STAPPEN, `${n === 1 ? 'Shotje' : n + ' shotjes'} geweigerd (vakje ${vak})`));
-      if (straf.length) { FQ.geluid.terug(); FQ.geluid.verlies(); } else FQ.geluid.proost();
+      if (straf.length) { FQ.geluid.terug(); FQ.geluid.verlies(); } else if (!voorbeeld) FQ.geluid.proost();
       div.classList.add('weg');
       setTimeout(() => { div.remove(); klaar(straf.length > 0); }, 300);
     };

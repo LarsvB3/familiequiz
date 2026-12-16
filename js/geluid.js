@@ -144,27 +144,29 @@
       const sleutel = 'fq.muziek.volgende.' + soort, start = (FQ.ls.get(sleutel, 0) || 0) % lijst.length;
       for (let k = 0; k < lijst.length; k++) {
         const i = (start + k) % lijst.length;
-        if (await this.speelNummer(lijst[i])) { FQ.ls.set(sleutel, i + 1); return true; }
+        if (await this.speelNummer(lijst[i])) { FQ.ls.set(sleutel, i + 1); return Math.max(2, Number(lijst[i].duur) || 15); }
       }
       return false;
     },
-    /* Overwinning: eigen muziek, of anders een feestelijk deuntje. */
+    /* Overwinning: eigen muziek, of anders een feestelijk deuntje. Geeft (via een promise) terug hoeveel seconden het duurt. */
     winst() {
       this.init();
-      this.speelMuziek('winst').then((ok) => {
-        if (ok) return;
+      return this.speelMuziek('winst').then((ok) => {
+        if (ok) return ok;
         const m = [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1046, 0.36, 0.3], [784, 0.7, 0.12], [1046, 0.82, 0.7]];
         m.forEach(([f, na, d]) => { this.toon(f, d, 'square', 0.12, na); this.toon(f / 2, d, 'triangle', 0.15, na); });
         [0, 0.36, 0.82].forEach((na) => this.ruis(0.12, 0.25, na, 300, 'lowpass'));
+        return 2;
       });
     },
     /* Verlies: eigen muziek, of anders een treurige trombone. */
     verlies() {
       this.init();
-      this.speelMuziek('verlies').then((ok) => {
-        if (ok) return;
+      return this.speelMuziek('verlies').then((ok) => {
+        if (ok) return ok;
         [[392, 0], [370, 0.45], [349, 0.9]].forEach(([f, na]) => this.toon(f, 0.4, 'sawtooth', 0.12, na, f * 0.97));
         this.toon(330, 1.3, 'sawtooth', 0.12, 1.35, 300);
+        return 3;
       });
     },
   };

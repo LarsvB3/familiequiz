@@ -161,8 +161,7 @@
       if (d.fase === 'spelen' && d.teller >= d.winnaar.n) {
         this.timer?.stop();
         d.fase = 'controle';
-        FQ.geluid.winst();
-        d.winstGespeeld = true;
+        FQ.geluid.goed();
       }
       FQ.bewaar();
       this.render();
@@ -255,9 +254,9 @@
         d.resultaat = { gehaald, punten };
         d.resultaten.push({ categorie: this.c.naam, speler: w.id, bod: d.winnaar.n, genoemd: d.teller, punten });
         d.fase = 'uitslag';
-        if (!gehaald) FQ.geluid.verlies();
-        else if (!d.winstGespeeld) FQ.geluid.winst();
-        d.winstGespeeld = false;
+        FQ.moment(gehaald ? 'winst' : 'verlies', gehaald
+          ? { titel: 'Gehaald!', tekst: `${e(w.naam)} noemde er ${d.teller} bij ${e(this.c.naam)}: +${punten} voor ${e(FQ.team(w.teamId).naam)}.`, namen: [w.naam], kleur: FQ.team(w.teamId).kleur }
+          : { titel: 'Niet gehaald…', tekst: `${e(w.naam)} bood ${d.winnaar.n} maar kwam tot ${d.teller}: ${punten} voor ${e(FQ.team(w.teamId).naam)}.`, namen: [w.naam], kleur: FQ.team(w.teamId).kleur });
         FQ.bewaar();
         this.render();
         FQ.net.zend();
@@ -520,12 +519,13 @@
         Object.entries(ronde.straf).forEach(([tid, n]) => FQ.geefPunten(this.i, tid, -n, 'Imposter: stem op een onschuldige'));
         if (ronde.uit === pot.imposter) {
           pot.einde = 'groep';
-          FQ.geluid.winst();
+          const im = speler(pot.imposter);
+          FQ.moment('verlies', { titel: 'Imposter ontmaskerd!', tekst: `${e(im.naam)} was de imposter en is eruit gestemd.`, namen: [im.naam], kleur: im.kleur });
         } else if (this.actief(pot).length <= s.overblijvers) {
           pot.einde = 'imposter';
           FQ.geefPunten(this.i, speler(pot.imposter).teamId, Math.abs(s.winst), `Imposter wint (${speler(pot.imposter).naam})`);
-          FQ.geluid.winst();
-        } else FQ.geluid.verlies();
+          FQ.geluid.fanfare();
+        } else FQ.geluid.fout();
         d.sub = 'uitslag';
         FQ.bewaar();
         this.render();

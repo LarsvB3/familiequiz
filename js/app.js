@@ -105,6 +105,50 @@
     k.classList.toggle('laag', ms < 5500);
   };
 
+  /* ---------- Moment: groot scherm bij iets goeds of slechts, zolang de muziek speelt ---------- */
+  // soort: 'winst' of 'verlies'. titel/tekst zijn html-veilig te maken door de aanroeper (gebruik FQ.e).
+  let momentSluit = null, naMoment = [];
+  FQ.sluitMoment = () => momentSluit?.();
+  /* Voer iets uit zodra het huidige moment weg is (of meteen als er geen moment is). */
+  FQ.naMoment = (fn) => (momentSluit ? naMoment.push(fn) : fn());
+  FQ.moment = (soort, { titel, tekst = '', namen = [], kleur = null } = {}) => {
+    FQ.sluitMoment();
+    const div = document.createElement('div');
+    div.className = 'moment ' + soort;
+    if (kleur) div.style.setProperty('--k', kleur);
+    div.setAttribute('role', 'alertdialog');
+    div.innerHTML = `<div class="moment-inhoud">
+      <p class="moment-label">${soort === 'winst' ? 'Yes!' : 'Ai…'}</p>
+      <h1>${titel}</h1>${tekst ? `<p class="moment-tekst">${tekst}</p>` : ''}
+      ${namen.length ? `<div class="avarij groot">${namen.map((n) => `<span>${FQ.ava(n, 'groot')}<small>${e(n)}</small></span>`).join('')}</div>` : ''}
+      <button class="knop primair groot" data-verder>Verder <kbd>spatie</kbd></button></div>`;
+    document.body.append(div);
+    if (soort === 'winst') FQ.konfetti();
+    let weg = false, klok = null;
+    const sluit = (stilte = true) => {
+      if (weg) return;
+      weg = true;
+      momentSluit = null;
+      clearTimeout(klok);
+      if (stilte) FQ.geluid.stopMuziek(0.8);
+      document.removeEventListener('keydown', toets, true);
+      div.classList.add('weg');
+      setTimeout(() => div.remove(), 350);
+      const wacht = naMoment;
+      naMoment = [];
+      wacht.forEach((fn) => fn());
+    };
+    const toets = (ev) => {
+      ev.stopPropagation(); // het scherm erachter reageert niet zolang het moment er staat
+      if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); sluit(); }
+    };
+    momentSluit = sluit;
+    document.addEventListener('keydown', toets, true);
+    div.querySelector('[data-verder]').onclick = () => sluit();
+    // Vanzelf weg als de muziek klaar is (minstens 6 seconden in beeld).
+    Promise.resolve(FQ.geluid[soort]()).then((sec) => { if (!weg) klok = setTimeout(() => sluit(false), Math.max(6, (Number(sec) || 3) + 0.8) * 1000); });
+  };
+
   FQ.Timer = class {
     constructor(sec, { tik, einde, aftellen = true } = {}) {
       this.totaal = sec * 1000;
@@ -121,7 +165,7 @@
       if (this.loopt || this.klaar) return;
       this.loopt = true;
       this.t0 = performance.now();
-      if (this.aftellen) FQ.geluid.stopMuziek();
+      if (this.aftellen) { FQ.sluitMoment(); FQ.geluid.stopMuziek(); }
       this.iv = setInterval(() => this.stap(), 100);
       this.stap();
     }
@@ -248,7 +292,7 @@
         <aside class="stand">
           <h2>Stand</h2>
           <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><span class="avarij">${t.leden.map((n) => `<span title="${e(n)}">${FQ.ava(n, 'klein')}</span>`).join('')}</span></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}</span></li>`).join('')}</ol>
-          <ul class="shotlegenda"><li><i class="o-drinken"></i>Drinken</li><li><i class="o-uitdelen"></i>Uitdelen</li><li><i class="o-spel"></i>Spelletje</li><li><i class="o-iedereen"></i>Iedereen</li><li class="regel">Elk vakje van 5 heeft een eigen opdracht. Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.</li></ul>
+          <ul class="shotlegenda"><li><i class="o-drinken"></i>Drinken</li><li><i class="o-uitdelen"></i>Uitdelen</li><li><i class="o-spel"></i>Spelletje</li><li><i class="o-iedereen"></i>Iedereen</li><li class="regel">Elk vakje van 5 heeft een eigen opdracht; klik erop om te zien welke. Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.</li></ul>
           ${alles ? '<button class="knop primair groot" data-act="einde">Eindstand</button>' : volgende >= 0 ? `<button class="knop primair groot" data-act="ronde" data-i="${volgende}">Naar onderdeel ${volgende + 1}</button>` : ''}
         </aside>
         <nav class="rondes" aria-label="Onderdelen">${FQ.inh.rondes.map((r, i) => `<button class="ronde-tegel ${FQ.st.rondes[i].status}" data-act="ronde" data-i="${i}"><span class="nr">${i + 1}</span><b>${e(r.titel)}</b><small>${STATUS[FQ.st.rondes[i].status]}</small></button>`).join('')}</nav>
@@ -287,6 +331,13 @@
         FQ.ga('intro', i);
       },
       stopTest() { FQ.stopTest(); FQ.ga('lobby'); },
+      vakInfo(el) {
+        if (document.querySelector('.alarm') || document.querySelector('.pion.actief')) return;
+        const vak = Number(el.dataset.vak), opdr = FQ.bordOpdracht(vak), sc = FQ.scores();
+        // Toon het met het team dat er het dichtst bij staat, zodat de tekst klopt.
+        const t = [...FQ.inh.teams].sort((a, b) => Math.abs(sc[a.id] - vak) - Math.abs(sc[b.id] - vak))[0];
+        if (opdr && t) FQ.alarm(t.id, opdr, vak, true);
+      },
       async wis() {
         if (!(await FQ.vraag('Alle voortgang wissen? Punten en gespeelde onderdelen gaan weg. Wat je hebt voorbereid (teams, woorden, vragen, bord) blijft staan.', { ja: 'Voortgang wissen', gevaar: true }))) return;
         FQ.wisVoortgang();
@@ -385,7 +436,7 @@
     render(i) {
       if (i !== undefined) this.i = i;
       const p = FQ.scores(this.i), teams = [...FQ.inh.teams].sort((a, b) => p[b.id] - p[a.id]);
-      FQ.geluid.winst();
+      FQ.naMoment(() => FQ.geluid.winst());
       FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel)}
       <main class="intro">
         <p class="boven">Onderdeel ${this.i + 1} is klaar</p>
@@ -414,8 +465,7 @@
         <h1>${e(rij.filter((x) => x.plek === 1).map((x) => x.t.naam).join(' en '))} ${rij.filter((x) => x.plek === 1).length > 1 ? 'winnen samen' : 'wint'}!</h1>
         <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.max(0, Math.min(100, sc[t.id]))}${sc[t.id] > 100 || sc[t.id] < 0 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><span class="avarij">${t.leden.map((n) => FQ.ava(n)).join('')}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
       </main>`;
-      FQ.geluid.winst();
-      FQ.konfetti();
+      FQ.naMoment(() => { FQ.geluid.winst(); FQ.konfetti(); });
     },
   };
 

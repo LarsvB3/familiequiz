@@ -150,8 +150,9 @@
       },
       bevestig() {
         const r = FQ.inh.rondes[this.i], d = this.d;
-        if (d.kaart.length && d.goed.length === d.kaart.length) FQ.geluid.winst();
-        else if (!d.goed.length) FQ.geluid.verlies();
+        const t = FQ.team(this.b.team), n = d.goed.length;
+        if (d.kaart.length && n === d.kaart.length) FQ.moment('winst', { titel: 'Alles geraden!', tekst: `${e(this.b.lid)} legde alle ${n} woorden goed uit.`, namen: t.leden, kleur: t.kleur });
+        else if (n <= 2) FQ.moment('verlies', { titel: 'Slechte beurt…', tekst: `${e(t.naam)} had er maar ${n === 0 ? 'nul' : n} goed. ${e(this.b.lid)}, dat kan beter!`, namen: [this.b.lid].filter(Boolean), kleur: t.kleur });
         FQ.geefPunten(this.i, this.b.team, d.goed.length * r.inst.puntPerWoord, `30 Seconds – ${this.b.lid}`);
         d.resultaten.push({ team: this.b.team, lid: this.b.lid, woorden: d.kaart, goed: d.goed });
         d.beurt++;
@@ -755,10 +756,14 @@
       if (d.volgorde.length <= 1) {
         if (d.volgorde[0]) d.plaats[d.volgorde[0]] = 1;
         d.fase = 'einde';
-        FQ.geluid.winst();
+        const w = d.spelers.find((x) => x.id === d.volgorde[0]);
+        if (w) FQ.moment('winst', { titel: `${e(w.naam)} wint de finale!`, tekst: e(FQ.team(w.team)?.naam || ''), namen: [w.naam], kleur: FQ.team(w.team)?.kleur });
+        else FQ.geluid.winst();
       } else {
         d.fase = 'af';
-        FQ.geluid.verlies();
+        const a = d.spelers.find((x) => x.id === laatste);
+        if (a) FQ.moment('verlies', { titel: `${e(a.naam)} ligt eruit`, tekst: `Nog ${d.volgorde.length} spelers over.`, namen: [a.naam], kleur: FQ.team(a.team)?.kleur });
+        else FQ.geluid.verlies();
       }
       FQ.bewaar();
       FQ.flip(() => this.render());

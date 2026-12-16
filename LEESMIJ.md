@@ -40,6 +40,8 @@ Na de update van december zijn je eigen woorden en namen (onderdeel 1 en 2) bewa
 - **Poppetjes**: bij Voorbereiden → Teams kies je per speler een plaatje (PNG met doorzichtige achtergrond is het mooist). Het poppetje staat overal waar de naam staat, ook op de telefoons.
 - **Opdrachtvakjes**: elk vakje van 5 (5, 10, 15 … 95) heeft een eigen opdracht: zelf drinken (rood), uitdelen (groen), een spelletje (paars) of iedereen (oranje). Op 50 neemt iedereen een shot, ook de tegenstanders. Er gaat dan een alarm af op de tv; met `spatie` ga je verder. Je krijgt alleen een opdracht als je vooruit op het vakje landt.
 - **Shotje weigeren**: wil een team een shotje niet nemen, dan gaat dat team **2 vakjes terug per geweigerd shotje**. Vul op het alarmscherm per team in hoeveel shotjes er geweigerd zijn; de pion loopt daarna terug.
+- **Bord uitproberen**: klik op een gekleurd vakje op het bord om te zien welke opdracht erbij hoort. Dat verandert niets aan de stand.
+- **Momenten**: bij iets goeds of slechts (slechte beurt bij 30 Seconds, categorie wel of niet gehaald, imposter ontmaskerd, iemand valt af in de finale, winnaar van de finale) verschijnt een groot scherm terwijl de muziek speelt. Het gaat vanzelf weg als de muziek klaar is, of met `spatie`.
 
 ## Testen en opnieuw beginnen
 
