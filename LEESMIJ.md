@@ -61,7 +61,7 @@ De buzzers verbinden via WebRTC met de gratis openbare PeerJS-server. Laptop en 
 
 - Laptop via HDMI aan de tv, knop **Volledig scherm**.
 - Geluid gaat via de laptop of tv; zet het uit met **Geluid aan/uit**. De klok tikt steeds sneller en harder naarmate de tijd opraakt.
-- Eigen muziek bij een overwinning en bij pech: **Voorbereiden → Geluid**. Kies een geluidsbestand en vul in waar het refrein begint en hoe lang het moet spelen. Het bestand blijft alleen in deze browser (niet in de back-up).
+- Eigen muziek bij een overwinning en bij pech: **Voorbereiden → Geluid**. Voeg per soort zoveel nummers toe als je wilt; ze komen om de beurt aan bod. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. Het bestand blijft alleen in deze browser (niet in de back-up).
 - Ging er iets mis met de punten? **Punten aanpassen** op het bordscherm. Elke wijziging is terug te draaien.
 - Na elk onderdeel loopt de pion vanzelf over het bord.
 

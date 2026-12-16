@@ -87,19 +87,28 @@
     terug() { this.toon(600, 0.7, 'sawtooth', 0.12, 0, 120); this.toon(900, 0.7, 'triangle', 0.06, 0.05, 180); },
 
     /* ---------- Eigen muziek bij winst en verlies ---------- */
-    // Instellingen in localStorage ('fq.muziek'), het geluidsbestand zelf in IndexedDB.
-    muziekInst() { return (FQ.ls && FQ.ls.get('fq.muziek', {})) || {}; },
+    // Per soort een lijst nummers: { winst: [{id, naam, start, duur}], verlies: [...] } in localStorage ('fq.muziek');
+    // de bestanden zelf staan in IndexedDB onder 'muziek:<id>'. De nummers komen om de beurt aan bod.
+    muziekInst() {
+      const m = (FQ.ls && FQ.ls.get('fq.muziek', {})) || {};
+      ['winst', 'verlies'].forEach((soort) => {
+        if (m[soort] && !Array.isArray(m[soort])) m[soort] = [{ id: soort, ...m[soort] }]; // oude opzet: één bestand
+        if (!Array.isArray(m[soort])) m[soort] = [];
+      });
+      return m;
+    },
+    bewaarMuziek(m) { FQ.ls.set('fq.muziek', m); },
     _urls: {},
     _speler: null,
-    async muziekUrl(soort) {
-      if (this._urls[soort]) return this._urls[soort];
+    async muziekUrl(id) {
+      if (this._urls[id]) return this._urls[id];
       try {
-        const blob = await FQ.img.haal('muziek:' + soort);
-        if (blob instanceof Blob) return (this._urls[soort] = URL.createObjectURL(blob));
+        const blob = await FQ.img.haal('muziek:' + id);
+        if (blob instanceof Blob) return (this._urls[id] = URL.createObjectURL(blob));
       } catch (e) { /* geen muziek */ }
       return null;
     },
-    vergeetMuziek(soort) { if (this._urls[soort]) URL.revokeObjectURL(this._urls[soort]); delete this._urls[soort]; },
+    vergeetMuziek(id) { if (this._urls[id]) URL.revokeObjectURL(this._urls[id]); delete this._urls[id]; },
     stopMuziek(fade = 0.6) {
       const a = this._speler;
       if (!a) return;
@@ -114,19 +123,30 @@
       };
       stap();
     },
-    async speelMuziek(soort) {
-      const inst = this.muziekInst()[soort];
-      if (!this.aan || !inst) return false;
-      const url = await this.muziekUrl(soort);
+    /* Speelt één nummer af (op id). */
+    async speelNummer(nr) {
+      if (!this.aan || !nr) return false;
+      const url = await this.muziekUrl(nr.id);
       if (!url) return false;
       this.stopMuziek(0.2);
       const a = new Audio(url);
       a.volume = 1;
-      a.currentTime = Math.max(0, Number(inst.start) || 0);
+      a.currentTime = Math.max(0, Number(nr.start) || 0);
       this._speler = a;
       try { await a.play(); } catch (e) { this._speler = null; return false; }
-      a._stop = setTimeout(() => { if (this._speler === a) this.stopMuziek(1.5); }, Math.max(2, Number(inst.duur) || 15) * 1000);
+      a._stop = setTimeout(() => { if (this._speler === a) this.stopMuziek(1.5); }, Math.max(2, Number(nr.duur) || 15) * 1000);
       return true;
+    },
+    /* Volgende nummer van deze soort, om de beurt. */
+    async speelMuziek(soort) {
+      const lijst = this.muziekInst()[soort];
+      if (!this.aan || !lijst.length) return false;
+      const sleutel = 'fq.muziek.volgende.' + soort, start = (FQ.ls.get(sleutel, 0) || 0) % lijst.length;
+      for (let k = 0; k < lijst.length; k++) {
+        const i = (start + k) % lijst.length;
+        if (await this.speelNummer(lijst[i])) { FQ.ls.set(sleutel, i + 1); return true; }
+      }
+      return false;
     },
     /* Overwinning: eigen muziek, of anders een feestelijk deuntje. */
     winst() {

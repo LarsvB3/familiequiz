@@ -140,20 +140,20 @@
       const inst = FQ.geluid.muziekInst();
       const tijd = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
       const blok = (soort, titel, uitleg) => {
-        const m = inst[soort];
-        return `<section><h2>${titel}</h2><p class="klein">${uitleg}</p>
-          ${m ? `<p>Bestand: <b>${e(m.naam)}</b></p>
-            <div class="velden"><label class="veld"><span>Begin bij (minuten:seconden)</span><input type="text" inputmode="numeric" data-muziek-start="${soort}" value="${tijd(m.start || 0)}" placeholder="0:45"></label>
-            <label class="veld"><span>Hoe lang (seconden)</span><input type="number" inputmode="numeric" data-muziek-duur="${soort}" value="${m.duur || 15}"></label></div>
-            <div class="rij"><button class="knop" data-act="muziekTest" data-soort="${soort}">Afspelen</button><button class="knop stil" data-act="muziekStop">Stop</button>
-            <label class="knop stil">Ander bestand<input type="file" accept="audio/*" data-muziek="${soort}" hidden></label>
-            <button class="knop stil" data-act="muziekWeg" data-soort="${soort}">Weghalen</button></div>`
-          : `<p>Nog geen muziek gekozen: er klinkt nu een ingebouwd deuntje.</p>
-            <div class="rij"><label class="knop primair">Muziekbestand kiezen<input type="file" accept="audio/*" data-muziek="${soort}" hidden></label><button class="knop stil" data-act="muziekTest" data-soort="${soort}">Ingebouwd deuntje afspelen</button></div>`}
+        const lijst = inst[soort];
+        return `<section><h2>${titel} <small class="klein">(${lijst.length} ${lijst.length === 1 ? 'nummer' : 'nummers'})</small></h2><p class="klein">${uitleg}</p>
+          ${lijst.length ? `<div class="muzieklijst">${lijst.map((m, k) => `<div class="muziekrij"><b>${k + 1}. ${e(m.naam)}</b>
+              <label class="veld"><span>Begin bij</span><input type="text" inputmode="numeric" data-muziek-start="${soort}.${k}" value="${tijd(m.start || 0)}" placeholder="0:45"></label>
+              <label class="veld"><span>Seconden</span><input type="number" inputmode="numeric" data-muziek-duur="${soort}.${k}" value="${m.duur || 15}"></label>
+              <button class="knop" data-act="muziekTest" data-soort="${soort}" data-k="${k}">Afspelen</button>
+              <button class="knop stil" data-act="muziekWeg" data-soort="${soort}" data-k="${k}">Weghalen</button></div>`).join('')}</div>`
+            : '<p>Nog geen muziek gekozen: er klinkt nu een ingebouwd deuntje.</p>'}
+          <div class="rij"><label class="knop primair">Nummers toevoegen<input type="file" accept="audio/*" multiple data-muziek="${soort}" hidden></label>
+            ${lijst.length ? '<button class="knop stil" data-act="muziekStop">Stop</button>' : `<button class="knop stil" data-act="muziekTest" data-soort="${soort}">Ingebouwd deuntje afspelen</button>`}</div>
         </section>`;
       };
-      return `<section><h2>Geluid</h2><p>De klok tikt steeds sneller en harder naarmate de tijd opraakt, pionnen tokken over het bord en bij een opdracht gaat de sirene. Bij een overwinning en bij pech kun je je eigen muziek laten spelen.</p>
-        <p class="klein">Kies een mp3 of ander geluidsbestand dat je zelf hebt. Het blijft alleen in deze browser op dit apparaat (niet in de back-up) en geldt voor beide spellen. Vul in waar het refrein begint.</p></section>
+      return `<section><h2>Geluid</h2><p>De klok tikt steeds sneller en harder naarmate de tijd opraakt, pionnen tokken over het bord en bij een opdracht gaat de sirene. Bij een overwinning en bij pech speelt je eigen muziek.</p>
+        <p class="klein">Je kunt per soort meerdere nummers toevoegen (meerdere tegelijk selecteren mag). Ze komen <b>om de beurt</b> aan bod: 1, 2, 3, … en dan weer van voren af aan. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. De bestanden blijven alleen in deze browser op dit apparaat (niet in de back-up) en gelden voor beide spellen.</p></section>
         ${blok('winst', 'Overwinning', 'Speelt bij iets goeds: een categorie gehaald, alle woorden geraden, de imposter ontmaskerd, de winnaar van een onderdeel.')}
         ${blok('verlies', 'Pech', 'Speelt bij iets slechts: een categorie niet gehaald, een onschuldige weggestemd, iemand valt af in de finale, een shotje geweigerd.')}`;
     },
@@ -190,7 +190,7 @@
     async wijzig(ev) {
       const el = ev.target;
       if (el.dataset?.muziekStart || el.dataset?.muziekDuur) {
-        const inst = FQ.geluid.muziekInst(), soort = el.dataset.muziekStart || el.dataset.muziekDuur, m = inst[soort];
+        const inst = FQ.geluid.muziekInst(), [soort, k] = (el.dataset.muziekStart || el.dataset.muziekDuur).split('.'), m = inst[soort]?.[Number(k)];
         if (!m) return;
         if (el.dataset.muziekStart) {
           const d = String(el.value).trim().split(/[:.,]/).map(Number);
@@ -198,22 +198,26 @@
           if (!Number.isFinite(sec) || sec < 0) return FQ.melding('Vul de tijd in als minuten:seconden, bijvoorbeeld 0:45.');
           m.start = sec;
         } else m.duur = Math.max(2, Math.min(120, Number(el.value) || 15));
-        FQ.ls.set('fq.muziek', inst);
+        FQ.geluid.bewaarMuziek(inst);
         return;
       }
       if (el.dataset?.muziek) {
-        const f = el.files[0], soort = el.dataset.muziek;
-        if (!f) return;
-        if (f.size > 30 * 1024 * 1024) return FQ.melding('Dit bestand is te groot (meer dan 30 MB).');
-        try {
-          await FQ.img.zet('muziek:' + soort, f);
-          FQ.geluid.vergeetMuziek(soort);
-          const inst = FQ.geluid.muziekInst();
-          inst[soort] = { naam: f.name, start: inst[soort]?.start || 0, duur: inst[soort]?.duur || 15 };
-          FQ.ls.set('fq.muziek', inst);
-          this.render();
-          FQ.melding('Muziek opgeslagen. Vul nog in waar het refrein begint.');
-        } catch (err) { FQ.melding('Het bestand kon niet worden opgeslagen.'); }
+        const soort = el.dataset.muziek, bestanden = [...el.files];
+        if (!bestanden.length) return;
+        const inst = FQ.geluid.muziekInst();
+        let n = 0;
+        for (const f of bestanden) {
+          if (f.size > 30 * 1024 * 1024) { FQ.melding(`${f.name} is te groot (meer dan 30 MB).`); continue; }
+          try {
+            const id = FQ.uid();
+            await FQ.img.zet('muziek:' + id, f);
+            inst[soort].push({ id, naam: f.name.replace(/\.[^.]+$/, ''), start: 0, duur: 15 });
+            n++;
+          } catch (err) { FQ.melding(`${f.name} kon niet worden opgeslagen.`); }
+        }
+        FQ.geluid.bewaarMuziek(inst);
+        this.render();
+        if (n) FQ.melding(`${n === 1 ? 'Nummer' : n + ' nummers'} toegevoegd. Vul nog in waar het refrein begint.`);
         return;
       }
       if (el.dataset?.veld) {
@@ -386,19 +390,19 @@
       },
       async muziekTest(el) {
         FQ.geluid.init();
-        const soort = el.dataset.soort, inst = FQ.geluid.muziekInst();
-        document.querySelectorAll('[data-muziek-start], [data-muziek-duur]').forEach((i) => i.dispatchEvent(new Event('change', { bubbles: true })));
-        if (inst[soort]) { if (!(await FQ.geluid.speelMuziek(soort))) FQ.melding('Afspelen lukte niet. Staat het geluid aan?'); }
-        else FQ.geluid[soort]();
+        const soort = el.dataset.soort;
+        if (el.dataset.k === undefined) return FQ.geluid[soort]();
+        const nr = FQ.geluid.muziekInst()[soort][Number(el.dataset.k)];
+        if (!(await FQ.geluid.speelNummer(nr))) FQ.melding('Afspelen lukte niet. Staat het geluid aan?');
       },
       muziekStop() { FQ.geluid.stopMuziek(); },
       async muziekWeg(el) {
-        const soort = el.dataset.soort, inst = FQ.geluid.muziekInst();
+        const soort = el.dataset.soort, inst = FQ.geluid.muziekInst(), [m] = inst[soort].splice(Number(el.dataset.k), 1);
+        if (!m) return;
         FQ.geluid.stopMuziek();
-        delete inst[soort];
-        FQ.ls.set('fq.muziek', inst);
-        FQ.geluid.vergeetMuziek(soort);
-        await FQ.img.weg('muziek:' + soort);
+        FQ.geluid.bewaarMuziek(inst);
+        FQ.geluid.vergeetMuziek(m.id);
+        await FQ.img.weg('muziek:' + m.id);
         this.render();
       },
       avaWeg(el) {

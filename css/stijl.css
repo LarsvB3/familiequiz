@@ -359,6 +359,11 @@ body.testmodus::before { content: 'TESTMODUS · niets wordt bewaard'; position: 
 .shotlegenda .regel { flex-basis: 100%; }
 .shotlegenda i { flex: none; display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; margin: .1rem .4rem 0 0; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
 
+/* Muzieklijst bij Voorbereiden → Geluid */
+.muzieklijst { display: grid; gap: .5rem; margin: .6rem 0; }
+.muziekrij { display: grid; grid-template-columns: minmax(10rem, 1fr) 8rem 7rem auto auto; gap: .6rem; align-items: end; background: rgba(0,0,0,.15); border-radius: .8rem; padding: .5rem .8rem; }
+.muziekrij > b { align-self: center; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .muziekrij { grid-template-columns: 1fr 1fr; } .muziekrij > b { grid-column: 1 / -1; } }
 /* Opdracht: weigeren */
 .alarm .weigeren { background: rgba(0,0,0,.45); border-radius: 1rem; padding: .6rem 1rem; font-size: 1rem; }
 .alarm .weigeren p { margin: 0 0 .4rem; }
