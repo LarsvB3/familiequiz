@@ -291,8 +291,8 @@
         <div class="bordvak">${FQ.bord.html()}</div>
         <aside class="stand">
           <h2>Stand</h2>
-          <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><span class="avarij">${t.leden.map((n) => `<span title="${e(n)}">${FQ.ava(n, 'klein')}</span>`).join('')}</span></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}</span></li>`).join('')}</ol>
-          <ul class="shotlegenda"><li><i class="o-drinken"></i>Drinken</li><li><i class="o-uitdelen"></i>Uitdelen</li><li><i class="o-spel"></i>Spelletje</li><li><i class="o-iedereen"></i>Iedereen</li><li class="regel">Elk vakje van 5 heeft een eigen opdracht; klik erop om te zien welke. Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.</li></ul>
+          <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><span class="avarij">${t.leden.map((n) => `<span title="${e(n)}">${FQ.ava(n, 'klein')}</span>`).join('')}</span></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}${sc[t.id] > FQ.vak(sc[t.id]) && FQ.slagboomDicht() ? `<small class="wacht">+${sc[t.id] - FQ.vak(sc[t.id])} in de wacht</small>` : ''}</span></li>`).join('')}</ol>
+          <ul class="shotlegenda"><li><i class="o-drinken"></i>Drinken</li><li><i class="o-uitdelen"></i>Uitdelen</li><li><i class="o-spel"></i>Spelletje</li><li><i class="o-iedereen"></i>Iedereen</li><li class="regel">Elk vakje van 5 heeft een eigen opdracht; klik erop om te zien welke.${FQ.slagboomDicht() ? ` De slagboom bij ${FQ.SLAGBOOM} gaat pas open in de finale; punten erboven blijven in de wacht.` : ''} Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.</li></ul>
           ${alles ? '<button class="knop primair groot" data-act="einde">Eindstand</button>' : volgende >= 0 ? `<button class="knop primair groot" data-act="ronde" data-i="${volgende}">Naar onderdeel ${volgende + 1}</button>` : ''}
         </aside>
         <nav class="rondes" aria-label="Onderdelen">${FQ.inh.rondes.map((r, i) => `<button class="ronde-tegel ${FQ.st.rondes[i].status}" data-act="ronde" data-i="${i}"><span class="nr">${i + 1}</span><b>${e(r.titel)}</b><small>${STATUS[FQ.st.rondes[i].status]}</small></button>`).join('')}</nav>
@@ -304,10 +304,10 @@
     },
     async loop(bord, sc) {
       const van = { ...FQ.st.getoond };
-      if (!FQ.inh.teams.some((t) => (van[t.id] || 0) !== Math.max(0, Math.min(100, sc[t.id])))) return;
+      if (!FQ.inh.teams.some((t) => (van[t.id] || 0) !== FQ.vak(sc[t.id]))) return;
       await FQ.wacht(700);
       const doel = {};
-      FQ.inh.teams.forEach((t) => (doel[t.id] = Math.max(0, Math.min(100, sc[t.id]))));
+      FQ.inh.teams.forEach((t) => (doel[t.id] = FQ.vak(sc[t.id])));
       let straf = false;
       await FQ.bord.animeer(bord, van, doel, async (id, vak) => {
         const opdr = FQ.bordOpdracht(vak);
@@ -319,7 +319,7 @@
       FQ.flip(() => {
         const ol = $('.stand ol');
         [...ol.children].sort((a, b) => doel[b.dataset.flip] - doel[a.dataset.flip]).forEach((li) => ol.append(li));
-        ol.querySelectorAll('[data-score]').forEach((s) => (s.textContent = doel[s.dataset.score]));
+        ol.querySelectorAll('[data-score]').forEach((s) => { const id = s.dataset.score, x = sc[id] - doel[id]; s.innerHTML = doel[id] + (x > 0 && FQ.slagboomDicht() ? `<small class="wacht">+${x} in de wacht</small>` : ''); });
       });
       // Geweigerde shotjes: de pionnen lopen daarna terug.
       if (straf) this.loop(bord, FQ.scores());
@@ -463,7 +463,7 @@
       <main class="einde">
         <p class="boven">Eindstand</p>
         <h1>${e(rij.filter((x) => x.plek === 1).map((x) => x.t.naam).join(' en '))} ${rij.filter((x) => x.plek === 1).length > 1 ? 'winnen samen' : 'wint'}!</h1>
-        <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${Math.max(0, Math.min(100, sc[t.id]))}${sc[t.id] > 100 || sc[t.id] < 0 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><span class="avarij">${t.leden.map((n) => FQ.ava(n)).join('')}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
+        <ol class="podium">${rij.map(({ t, plek }) => `<li class="p${plek}" style="--k:${e(t.kleur)}"><span class="plek">${plek}</span><b>${e(t.naam)}</b><span class="sc">vakje ${FQ.vak(sc[t.id])}${sc[t.id] > 100 || sc[t.id] < 0 ? ` <small>(${sc[t.id]} punten)</small>` : ''}</span><span class="avarij">${t.leden.map((n) => FQ.ava(n)).join('')}</span><small>${e(t.leden.join(', '))}</small></li>`).join('')}</ol>
       </main>`;
       FQ.naMoment(() => { FQ.geluid.winst(); FQ.konfetti(); });
     },

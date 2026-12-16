@@ -4,6 +4,15 @@
   const FQ = (window.FQ = window.FQ || {});
   const e = FQ.e;
 
+  /* Slagboom: vóór de finale kan niemand verder dan SLAGBOOM komen. Punten erboven tellen wel mee
+     (ze staan 'in de wacht') en de pion loopt door zodra de finale gespeeld is. */
+  FQ.SLAGBOOM = 90;
+  FQ.slagboomDicht = () => {
+    const i = FQ.inh.rondes.findIndex((r) => r.type === 'finale');
+    return i >= 0 && FQ.st.rondes[i]?.status !== 'klaar';
+  };
+  FQ.vak = (score) => Math.max(0, Math.min(FQ.slagboomDicht() ? FQ.SLAGBOOM : 100, Math.round(Number(score) || 0)));
+
   FQ.bord = {
     _std: null,
     standaard() {
@@ -39,7 +48,7 @@
       const toonRoute = !b.afbeelding || b.toonVakjes || opties.vakjes;
       const route = toonRoute
         ? `<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vk.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/></svg>` +
-          vk.map((p, i) => { const o = FQ.bordOpdracht(i); return `<div class="vak${i === 0 ? ' start' : i === 100 ? ' finish' : o ? ' opdr o-' + o.soort + (i === 50 ? ' vijftig' : '') : ''}" style="left:${p.x}%;top:${p.y}%"${o ? ` title="${e(o.titel)}" data-act="vakInfo" data-vak="${i}"` : ''}>${i === 0 ? 'Start' : i === 100 ? '★' : i}</div>`; }).join('')
+          vk.map((p, i) => { const o = FQ.bordOpdracht(i); return `<div class="vak${i === 0 ? ' start' : i === 100 ? ' finish' : o ? ' opdr o-' + o.soort + (i === 50 ? ' vijftig' : '') : ''}${i === FQ.SLAGBOOM && FQ.slagboomDicht() ? ' slagboom' : ''}" style="left:${p.x}%;top:${p.y}%"${o ? ` title="${e(o.titel)}" data-act="vakInfo" data-vak="${i}"` : ''}>${i === 0 ? 'Start' : i === 100 ? '★' : i}</div>`; }).join('')
         : '';
       const pionnen = opties.geenPionnen ? '' : FQ.inh.teams.map((t) => `<div class="pion" data-team="${e(t.id)}" style="--k:${e(t.kleur)}" title="${e(t.naam)}">${e((t.naam.replace(/^team\s+/i, '')[0] || '?').toUpperCase())}</div>`).join('');
       return `<div class="bord${b.afbeelding ? ' eigen' : ''}" style="aspect-ratio:${this.ratio()}">

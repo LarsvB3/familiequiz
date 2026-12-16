@@ -11,7 +11,7 @@
     `<header class="balk spelbalk"><button class="knop stil" data-act="lobby">← Bord</button><h1><span class="nr">${i + 1}</span>${e(FQ.inh.rondes[i].titel)}</h1><div class="info">${info}</div><div class="acties"><button class="knop stil" data-act="geluid">${FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'}</button><button class="knop stil" data-act="volledig">Volledig scherm</button></div></header>`;
   const rondeStand = (i) => {
     const p = FQ.scores(i), tot = FQ.scores();
-    return `<footer class="rondestand">${FQ.inh.teams.map((t) => `<div style="--k:${e(t.kleur)}"><span class="stip"></span><b>${e(t.naam)}</b><span>${p[t.id] < 0 ? '−' + -p[t.id] : '+' + p[t.id]} deze ronde</span><small>vakje ${Math.max(0, Math.min(100, tot[t.id]))}</small></div>`).join('')}</footer>`;
+    return `<footer class="rondestand">${FQ.inh.teams.map((t) => `<div style="--k:${e(t.kleur)}"><span class="stip"></span><b>${e(t.naam)}</b><span>${p[t.id] < 0 ? '−' + -p[t.id] : '+' + p[t.id]} deze ronde</span><small>vakje ${FQ.vak(tot[t.id])}</small></div>`).join('')}</footer>`;
   };
   FQ.rondeKop = kop;
   FQ.rondeStand = rondeStand;
