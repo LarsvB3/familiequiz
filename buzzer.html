@@ -275,7 +275,10 @@
     scherm.className = '';
     if (s.nr !== pasNr) { pasNr = s.nr; pasTot = Date.now() + (s.pasOver || 0); }
     let html;
-    if (s.rol === 'rader') {
+    if (s.rol === 'rader' && s.fase === 'klaar') {
+      html = `${kopregel(mijn)}<h1 class="ok">Jij raadt!</h1><p>Ga met je rug naar de tv staan. Je team start de tijd, of tik zelf op start en leg je telefoon weg.</p>
+        <button class="hoofd groen" id="startknop" data-beurt="${s.beurt}">Start de tijd</button>`;
+    } else if (s.rol === 'rader') {
       html = `${kopregel(mijn)}<h1 class="ok">Jij raadt!</h1><p>Ga met je rug naar de tv staan.</p><p class="klein">Niet op je telefoon kijken: je team klikt door.</p>`;
     } else if (s.rol === 'kijker') {
       html = `${kopregel(mijn)}<h1>Wie is het?</h1><p>${esc(s.teamNaam)} is aan de beurt. Kijk naar de tv.</p><button class="knopje" id="wissel">Andere naam kiezen</button>`;
@@ -285,9 +288,13 @@
         <button class="hoofd grijs" id="pasknop" data-nr="${s.nr}" disabled>Pas</button>
         <p class="klein">Passen kan pas na ${s.pasNa} seconden per naam.</p>`;
     } else if (s.fase === 'tijd') {
-      html = `${kopregel(mijn)}<h1>Tijd!</h1><p>${s.geraden} geraden. Kijk naar de tv.</p>`;
+      const tel = s.lijst.length - s.af.length;
+      html = `${kopregel(mijn)}<h1>Tijd!</h1><p class="klein">Tik een naam aan als die toch niet goed was.</p>
+        <div class="tegels">${s.lijst.map((n, k) => `<button class="tegel${s.af.includes(k) ? '' : ' aan'}" data-schrap="${k}">${esc(n)}</button>`).join('') || '<p>Geen namen geraden.</p>'}</div>
+        <button class="hoofd groen" id="bevestig" data-beurt="${s.beurt}">Klaar: ${tel * s.punt} ${tel * s.punt === 1 ? 'punt' : 'punten'}</button>`;
     } else {
-      html = `${kopregel(mijn)}<h1>Jullie zijn aan de beurt</h1><p>${esc(s.rader)} raadt met de rug naar de tv. Jullie leggen uit en tikken hier op <b>Goed!</b> als een naam geraden is.</p><p class="klein">Passen kan pas na ${s.pasNa} seconden per naam.</p>`;
+      html = `${kopregel(mijn)}<h1>Jullie zijn aan de beurt</h1><p>${esc(s.rader)} raadt met de rug naar de tv. Tik op start; daarna tikken jullie op <b>Goed!</b> als een naam geraden is.</p>
+        <button class="hoofd groen" id="startknop" data-beurt="${s.beurt}">Start de tijd</button><p class="klein">Passen kan pas na ${s.pasNa} seconden per naam.</p>`;
     }
     clearInterval(pasIv);
     if (!toon(html)) { if ($('#pasknop')) startPasKlok(); return; }
@@ -295,6 +302,10 @@
     const g = $('#goed'), p = $('#pasknop');
     if (g) g.onclick = () => { g.disabled = true; if (p) p.disabled = true; stuur({ t: 'goed', nr: Number(g.dataset.nr) }); if (navigator.vibrate) navigator.vibrate(40); };
     if (p) { p.onclick = () => { if (p.disabled) return; p.disabled = true; g.disabled = true; stuur({ t: 'pas', nr: Number(p.dataset.nr) }); }; startPasKlok(); }
+    const st = $('#startknop'), bv = $('#bevestig');
+    if (st) st.onclick = () => { st.disabled = true; stuur({ t: 'start', beurt: Number(st.dataset.beurt) }); };
+    if (bv) bv.onclick = () => { bv.disabled = true; stuur({ t: 'bevestig', beurt: Number(bv.dataset.beurt) }); };
+    document.querySelectorAll('[data-schrap]').forEach((b) => { b.onclick = () => stuur({ t: 'schrap', k: Number(b.dataset.schrap), beurt: s.beurt }); });
   }
   function startPasKlok() {
     const zet = () => {

@@ -161,7 +161,7 @@
       const s = r.inst;
       return `<p>Eén teamlid staat <b>met de rug naar de tv</b> en moet raden. De rest van het team ziet een bekende naam op het scherm en legt die uit, <b>zonder de naam zelf te zeggen</b>.</p>
         <p>Je hebt <b>${FQ.fmtTijd(s.seconden * 1000)} ${s.seconden >= 60 ? 'minuten' : 'seconden'}</b>. Elke geraden naam is <b>${mv(s.puntPerNaam, 'vakje', 'vakjes')}</b>. Overslaan mag pas na <b>${PAS_NA} seconden</b>; die naam komt later terug. Elk team krijgt ${mv(Math.max(1, s.beurtenPerTeam), 'beurt', 'beurten')}.</p>
-        <p>Het team dat speelt, klikt zelf door op de telefoon: <b>Goed!</b> bij een geraden naam, <b>Pas</b> na ${PAS_NA} seconden.</p>`;
+        <p>Het team dat speelt, doet alles zelf op de telefoon: <b>start</b> de tijd, tikt <b>Goed!</b> bij een geraden naam, <b>Pas</b> na ${PAS_NA} seconden, en rondt de beurt af.</p>`;
     },
     check(r) {
       return poolTekort(r, Math.ceil((r.inst.seconden / 180) * 18) * Math.max(1, r.inst.beurtenPerTeam), 'namen');
@@ -182,7 +182,7 @@
       if (this.fase === 'klaar') {
         midden = `<div class="tweekol"><div class="aankondiging" style="--k:${e(t.kleur)}"><p class="boven">Beurt ${d.beurt + 1} van ${beurten.length}</p>${FQ.chip(t)}
           ${FQ.ava(b.lid, 'groot')}<h2>${e(b.lid || 'Iemand uit het team')} raadt</h2>
-          <p class="draai">${e(b.lid || 'De rader')}: ga met je rug naar de tv staan. De rest van ${e(t.naam)} legt uit en klikt door op de telefoon.</p>
+          <p class="draai">${e(b.lid || 'De rader')}: ga met je rug naar de tv staan. De rest van ${e(t.naam)} legt uit en klikt door op de telefoon. Starten kan ook op de telefoon.</p>
           <button class="knop primair groot" data-act="start">Start ${FQ.fmtTijd(totaal)} <kbd>spatie</kbd></button></div>
           ${FQ.qrBlok('Telefoon', 'Het team dat speelt, bedient de telefoon. Scan en kies je naam.')}</div>`;
       } else if (this.fase === 'loopt') {
@@ -192,7 +192,7 @@
           <div class="rij midden"><button class="knop groot" id="pasknop" data-act="over" ${this.pasOver() > 0 ? 'disabled' : ''}>${this.pasTekst()}</button><button class="knop goed groot" data-act="geraden">Geraden! <kbd>→</kbd></button></div></div>`;
       } else {
         const tel = L.geraden.length - L.af.length;
-        midden = `<div class="aankondiging"><p class="tijdop">Tijd!</p><p>${e(b.lid)} raadde deze namen. Klik een naam aan als die toch niet goed was.</p>
+        midden = `<div class="aankondiging"><p class="tijdop">Tijd!</p><p>${e(b.lid)} raadde deze namen. Klik een naam aan als die toch niet goed was (kan ook op de telefoon).</p>
           <div class="lijstjes">${L.geraden.map((n, k) => `<button class="tag${L.af.includes(k) ? ' af' : ''}" data-act="schrap" data-k="${k}">${e(n)}</button>`).join('') || '<p>Geen namen geraden.</p>'}</div>
           <button class="knop primair groot" data-act="bevestig">${mv(tel * s.puntPerNaam, 'punt', 'punten')} geven <kbd>enter</kbd></button></div>`;
       }
@@ -220,7 +220,11 @@
         rader: b.lid,
         fase: this.fase,
         nr: this.nr || 0,
+        beurt: d.beurt,
         geraden: d.lopend ? d.lopend.geraden.length : 0,
+        lijst: this.fase === 'tijd' && d.lopend ? d.lopend.geraden : [],
+        af: this.fase === 'tijd' && d.lopend ? d.lopend.af : [],
+        punt: r.inst.puntPerNaam,
         pasOver: this.fase === 'loopt' ? this.pasOver() : 0,
         pasNa: PAS_NA,
       };
@@ -232,7 +236,17 @@
     },
     persoonlijk(id) { return { rol: this.rol(id) }; },
     actie(id, m) {
-      if (this.rol(id) !== 'bediener' || this.fase !== 'loopt' || Number(m.nr) !== this.nr) return;
+      const rol = this.rol(id);
+      if (rol === 'kijker') return;
+      // Starten mag iedereen uit het spelende team (ook de rader, als die als enige een telefoon heeft).
+      if (m.t === 'start') { if (this.fase === 'klaar' && Number(m.beurt) === this.d.beurt) this.act.start.call(this); return; }
+      if (rol !== 'bediener') return;
+      if (this.fase === 'tijd' && Number(m.beurt) === this.d.beurt) {
+        if (m.t === 'schrap') this.act.schrap.call(this, { dataset: { k: m.k } });
+        else if (m.t === 'bevestig') this.act.bevestig.call(this);
+        return;
+      }
+      if (this.fase !== 'loopt' || Number(m.nr) !== this.nr) return;
       if (m.t === 'goed') this.act.geraden.call(this);
       else if (m.t === 'pas') this.act.over.call(this);
     },
