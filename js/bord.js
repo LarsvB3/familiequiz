@@ -119,7 +119,7 @@
     30: { soort: 'uitdelen', titel: 'Adtje cadeau', tekst: '<b>{t}</b> wijst iemand uit een ander team aan die een <b>adtje</b> doet.', glazen: 1, wie: 'anderen' },
     35: { soort: 'drinken', titel: 'Drinkmaatje', tekst: 'Eén van <b>{t}</b> kiest een maatje uit een ander team. Jullie nemen <b>samen</b> een shotje, armen in elkaar.', glazen: 2, wie: 'iedereen' },
     40: { soort: 'iedereen', titel: 'Vrijstelling', tekst: '<b>Iedereen</b> neemt een shot, <b>behalve {t}</b>. Proost op jullie!', glazen: 3, wie: 'anderen' },
-    45: { soort: 'spel', titel: 'Snelste hand', tekst: 'Op 3 slaat <b>iedereen</b> met een hand op tafel. Wie als <b>laatste</b> slaat, neemt een shotje.', glazen: 1, wie: 'iedereen' },
+    45: { soort: 'spel', titel: 'Limoenen!', tekst: 'We spelen <b>3 potjes Limoenen</b>. Elke keer dat je verliest: <b>3 grote slokken</b> of <b>een shot</b>.', glazen: 3, wie: 'iedereen' },
     50: { soort: 'iedereen', titel: 'IEDEREEN SHOTTEN!', tekst: '<b>{t}</b> is halverwege: <b>iedereen</b> in het spel neemt een shot, ook de tegenstanders!', glazen: 3, wie: 'iedereen' },
     55: { soort: 'uitdelen', titel: 'Robin Hood', tekst: 'Het team dat <b>achteraan</b> staat, mag <b>3 shotjes</b> uitdelen. Staan jullie zelf achteraan? Dan delen jullie uit.', glazen: 3, wie: 'iedereen' },
     60: { soort: 'spel', titel: 'Waarheid of shot', tekst: 'De tegenstanders stellen één iemand van <b>{t}</b> een persoonlijke vraag. Eerlijk antwoorden, of een shotje nemen.', glazen: 1, wie: 'team' },
