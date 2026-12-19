@@ -83,6 +83,23 @@
       [2637, 3136, 3520].forEach((f, k) => { this.toon(f, 0.6, 'sine', 0.08, k * 0.07); this.toon(f * 1.5, 0.3, 'sine', 0.03, k * 0.07); });
       this.ruis(0.05, 0.1, 0, 6000, 'highpass');
     },
+    /* Tromgeroffel dat aanzwelt. */
+    roffel(sec = 1.2) {
+      this.init();
+      const n = Math.round(sec * 22);
+      for (let k = 0; k < n; k++) this.ruis(0.05, 0.06 + (0.22 * k) / n, k / 22, 900 + k * 10);
+    },
+    tada() {
+      this.ruis(0.25, 0.3, 0, 300, 'lowpass');
+      [523, 659, 784].forEach((f) => this.toon(f, 0.9, 'triangle', 0.15, 0.02));
+      this.toon(1046, 0.9, 'triangle', 0.12, 0.12);
+    },
+    /* Slagboom: dicht = zware klap, open = opgaand belletje. */
+    slagboom(open) {
+      this.init();
+      if (open) { [523, 659, 784, 1046, 1318].forEach((f, k) => this.toon(f, 0.3, 'triangle', 0.15, k * 0.09)); this.ruis(0.5, 0.15, 0, 3000, 'highpass'); }
+      else { this.toon(400, 0.4, 'sawtooth', 0.12, 0, 90); this.toon(70, 0.5, 'sine', 0.5, 0.38); this.ruis(0.15, 0.4, 0.38, 250, 'lowpass'); this.toon(988, 0.15, 'square', 0.06, 0.6); this.toon(988, 0.15, 'square', 0.06, 0.9); }
+    },
     /* Achteruit: glijdend 'woeoeoe'. */
     terug() { this.toon(600, 0.7, 'sawtooth', 0.12, 0, 120); this.toon(900, 0.7, 'triangle', 0.06, 0.05, 180); },
 

@@ -283,8 +283,8 @@
       const alles = FQ.st.rondes.every((r) => r.status === 'klaar');
       const volgende = FQ.st.rondes.findIndex((r) => r.status !== 'klaar');
       const knoppen = FQ.test
-        ? '<button class="knop" data-act="stopTest">Test stoppen</button>'
-        : `<button class="knop stil" data-act="correctie">Punten aanpassen</button>${FQ.heeftVoortgang(FQ.st) ? '<button class="knop stil" data-act="wis">Voortgang wissen</button>' : ''}<button class="knop stil" data-act="beheer">Voorbereiden</button>`;
+        ? '<button class="knop stil" data-act="welkom">Uitleg & teams</button><button class="knop" data-act="stopTest">Test stoppen</button>'
+        : `<button class="knop stil" data-act="welkom">Uitleg & teams</button><button class="knop stil" data-act="correctie">Punten aanpassen</button>${FQ.heeftVoortgang(FQ.st) ? '<button class="knop stil" data-act="wis">Voortgang wissen</button>' : ''}<button class="knop stil" data-act="beheer">Voorbereiden</button>`;
       FQ.app.innerHTML = `${FQ.balk(FQ.inh.titel, '<button class="knop stil" data-act="home">← Menu</button>', knoppen)}
       ${FQ.test ? '<p class="testuitleg">Testmodus: klik een onderdeel aan om het los te proberen. Je ziet nep-woorden en nep-vragen, zodat er niets wordt verklapt. Punten en voortgang worden niet bewaard; je echte spel blijft zoals het was.</p>' : ''}
       <main class="lobby">
@@ -293,6 +293,7 @@
           <h2>Stand</h2>
           <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><span class="avarij">${t.leden.map((n) => `<span title="${e(n)}">${FQ.ava(n, 'klein')}</span>`).join('')}</span></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}${sc[t.id] > FQ.vak(sc[t.id]) && FQ.slagboomDicht() ? `<small class="wacht">+${sc[t.id] - FQ.vak(sc[t.id])} in de wacht</small>` : ''}</span></li>`).join('')}</ol>
           <ul class="shotlegenda"><li><i class="o-drinken"></i>Drinken</li><li><i class="o-uitdelen"></i>Uitdelen</li><li><i class="o-spel"></i>Spelletje</li><li><i class="o-iedereen"></i>Iedereen</li><li class="regel">Elk vakje van 5 heeft een eigen opdracht; klik erop om te zien welke.${FQ.slagboomDicht() ? ` De slagboom bij ${FQ.SLAGBOOM} gaat pas open in de finale; punten erboven blijven in de wacht.` : ''} Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.</li></ul>
+          ${!FQ.heeftVoortgang(FQ.st) ? '<button class="knop primair groot" data-act="welkom">Start met de uitleg</button>' : ''}
           ${alles ? '<button class="knop primair groot" data-act="einde">Eindstand</button>' : volgende >= 0 ? `<button class="knop primair groot" data-act="ronde" data-i="${volgende}">Naar onderdeel ${volgende + 1}</button>` : ''}
         </aside>
         <nav class="rondes" aria-label="Onderdelen">${FQ.inh.rondes.map((r, i) => `<button class="ronde-tegel ${FQ.st.rondes[i].status}" data-act="ronde" data-i="${i}"><span class="nr">${i + 1}</span><b>${e(r.titel)}</b><small>${STATUS[FQ.st.rondes[i].status]}</small></button>`).join('')}</nav>
@@ -303,17 +304,35 @@
       this.loop(bord, sc);
     },
     async loop(bord, sc) {
-      const van = { ...FQ.st.getoond };
-      if (!FQ.inh.teams.some((t) => (van[t.id] || 0) !== FQ.vak(sc[t.id]))) return;
+      const van = { ...FQ.st.getoond }, dicht = FQ.slagboomDicht();
+      const wachtVoor = FQ.st.wacht || {}, wachtNu = {};
+      FQ.inh.teams.forEach((t) => (wachtNu[t.id] = dicht ? Math.max(0, sc[t.id] - FQ.vak(sc[t.id])) : 0));
+      const meerInWacht = dicht ? FQ.inh.teams.filter((t) => (van[t.id] || 0) === FQ.SLAGBOOM && wachtNu[t.id] > (wachtVoor[t.id] || 0)) : [];
+      const opengaan = !dicht && FQ.st.slagboomBereikt && !FQ.st.slagboomOpen;
+      if (!opengaan && !meerInWacht.length && !FQ.inh.teams.some((t) => (van[t.id] || 0) !== FQ.vak(sc[t.id]))) return;
       await FQ.wacht(700);
+      if (!bord.isConnected) return;
+      if (opengaan) {
+        await FQ.slagboomOpen_scherm(wachtVoor);
+        FQ.st.slagboomOpen = true;
+        FQ.bewaar();
+        bord.querySelector('.vak.slagboom')?.classList.remove('slagboom');
+      }
       const doel = {};
       FQ.inh.teams.forEach((t) => (doel[t.id] = FQ.vak(sc[t.id])));
       let straf = false;
       await FQ.bord.animeer(bord, van, doel, async (id, vak) => {
         const opdr = FQ.bordOpdracht(vak);
         if (opdr && (await FQ.alarm(id, opdr, vak))) straf = true;
+        if (dicht && vak === FQ.SLAGBOOM && FQ.slagboomDicht()) {
+          await FQ.slagboomDicht_scherm(id, Math.max(0, FQ.scores()[id] - FQ.SLAGBOOM), false);
+          FQ.st.slagboomBereikt = true;
+        }
       });
+      // Teams die al bij de slagboom stonden en er punten bij kregen.
+      for (const t of meerInWacht) if (bord.isConnected) await FQ.slagboomDicht_scherm(t.id, wachtNu[t.id], true);
       if (!bord.isConnected) return;
+      FQ.st.wacht = wachtNu;
       FQ.st.getoond = doel;
       FQ.bewaar();
       FQ.flip(() => {
@@ -331,6 +350,7 @@
         FQ.ga('intro', i);
       },
       stopTest() { FQ.stopTest(); FQ.ga('lobby'); },
+      welkom() { FQ.ga('welkom', true); },
       vakInfo(el) {
         if (document.querySelector('.alarm') || document.querySelector('.pion.actief')) return;
         const vak = Number(el.dataset.vak), opdr = FQ.bordOpdracht(vak), sc = FQ.scores();
