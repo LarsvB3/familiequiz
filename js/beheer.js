@@ -55,6 +55,9 @@
           ${t.leden.length ? `<div class="avakeuzes">${t.leden.map((n) => `<div class="avakeuze">${FQ.ava(n, 'middel')}<span>${e(n)}</span>
             <label class="knop stil klein">${FQ.heeftAva(n) ? 'Ander plaatje' : 'Poppetje kiezen'}<input type="file" accept="image/*" data-avatar="${e(n)}" hidden></label>
             ${FQ.heeftAva(n) ? `<button class="knop stil klein" data-act="avaWeg" data-naam="${e(n)}">Weghalen</button>` : ''}</div>`).join('')}</div>` : ''}
+          <div class="pionkeuze">${FQ.bord.pionHtml(t)}<span><b>Pion op het bord</b><small>${t.pion ? 'Eigen plaatje' : 'Standaard: de eerste letter'}</small></span>
+            <label class="knop stil klein">${t.pion ? 'Ander plaatje' : 'Plaatje kiezen'}<input type="file" accept="image/*" data-pion="${i}" hidden></label>
+            ${t.pion ? `<button class="knop stil klein" data-act="pionWeg" data-i="${i}">Weghalen</button>` : ''}</div>
           <button class="knop stil klein" data-act="teamWeg" data-i="${i}">Team verwijderen</button></div>`).join('')}</div>
         <p class="klein">Een poppetje komt overal terug waar de naam van die speler staat, ook op de telefoons. Een PNG met doorzichtige achtergrond ziet er het mooist uit.</p>
         <button class="knop" data-act="teamErbij">Team toevoegen</button>
@@ -238,7 +241,14 @@
         return;
       }
       try {
-        if (el.matches('[data-avatar]')) {
+        if (el.matches('[data-pion]')) {
+          const f = el.files[0];
+          if (!f) return;
+          FQ.inh.teams[Number(el.dataset.pion)].pion = await FQ.maakAvatar(f, 260);
+          FQ.bewaar();
+          this.render();
+          FQ.melding('Pion toegevoegd.');
+        } else if (el.matches('[data-avatar]')) {
           const f = el.files[0];
           if (!f) return;
           FQ.inh.avatars[el.dataset.avatar] = await FQ.maakAvatar(f);
@@ -403,6 +413,11 @@
         FQ.geluid.bewaarMuziek(inst);
         FQ.geluid.vergeetMuziek(m.id);
         await FQ.img.weg('muziek:' + m.id);
+        this.render();
+      },
+      pionWeg(el) {
+        delete FQ.inh.teams[Number(el.dataset.i)].pion;
+        FQ.bewaar();
         this.render();
       },
       avaWeg(el) {

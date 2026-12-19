@@ -50,11 +50,13 @@
         ? `<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vk.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ')}"/></svg>` +
           vk.map((p, i) => { const o = FQ.bordOpdracht(i); return `<div class="vak${i === 0 ? ' start' : i === 100 ? ' finish' : o ? ' opdr o-' + o.soort + (i === 50 ? ' vijftig' : '') : ''}${i === FQ.SLAGBOOM && FQ.slagboomDicht() ? ' slagboom' : ''}" style="left:${p.x}%;top:${p.y}%"${o ? ` title="${e(o.titel)}" data-act="vakInfo" data-vak="${i}"` : ''}>${i === 0 ? 'Start' : i === 100 ? '★' : i}</div>`; }).join('')
         : '';
-      const pionnen = opties.geenPionnen ? '' : FQ.inh.teams.map((t) => `<div class="pion" data-team="${e(t.id)}" style="--k:${e(t.kleur)}" title="${e(t.naam)}">${e((t.naam.replace(/^team\s+/i, '')[0] || '?').toUpperCase())}</div>`).join('');
+      const pionnen = opties.geenPionnen ? '' : FQ.inh.teams.map((t) => `<div class="pion${t.pion ? ' foto' : ''}" data-team="${e(t.id)}" style="--k:${e(t.kleur)}" title="${e(t.naam)}">${t.pion ? `<img src="${e(t.pion)}" alt="">` : e((t.naam.replace(/^team\s+/i, '')[0] || '?').toUpperCase())}</div>`).join('');
       return `<div class="bord${b.afbeelding ? ' eigen' : ''}" style="aspect-ratio:${this.ratio()}">
         ${b.afbeelding ? `<img class="achter" alt="" data-ref="${e(b.afbeelding)}">` : ''}
         ${route}${pionnen}${opties.extra || ''}</div>`;
     },
+    /* Een losse pion (voor Voorbereiden). */
+    pionHtml(t) { return `<span class="pion los${t.pion ? ' foto' : ''}" style="--k:${e(t.kleur)}">${t.pion ? `<img src="${e(t.pion)}" alt="">` : e((t.naam.replace(/^team\s+/i, '')[0] || '?').toUpperCase())}</span>`; },
     /* Zet de pionnen op hun plek. posities: {teamId: vakje} */
     plaats(root, posities) {
       const vk = this.vakjes(), groepen = {};
@@ -69,8 +71,8 @@
           const n = ids.length, hoek = (2 * Math.PI * i) / n - Math.PI / 2;
           el.style.left = vk[p].x + '%';
           el.style.top = vk[p].y + '%';
-          el.style.setProperty('--dx', n > 1 ? Math.cos(hoek) * 1.5 + 'cqw' : '0px');
-          el.style.setProperty('--dy', n > 1 ? Math.sin(hoek) * 1.5 + 'cqw' : '0px');
+          el.style.setProperty('--dx', n > 1 ? Math.cos(hoek) * 2.1 + 'cqw' : '0px');
+          el.style.setProperty('--dy', n > 1 ? Math.sin(hoek) * 2.1 + 'cqw' : '0px');
         });
       });
     },

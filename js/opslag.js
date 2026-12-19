@@ -256,10 +256,10 @@
     return `<span class="ava leeg ${cls}" style="--k:${FQ.e(t ? t.kleur : '#888')}" aria-hidden="true">${FQ.e(naam[0].toUpperCase())}</span>`;
   };
   /* Verkleint een geüpload plaatje tot een klein vierkant (doorzichtigheid blijft). */
-  FQ.maakAvatar = (bestand) => new Promise((klaar, fout) => {
+  FQ.maakAvatar = (bestand, Z = 200) => new Promise((klaar, fout) => {
     const url = URL.createObjectURL(bestand), im = new Image();
     im.onload = () => {
-      const Z = 200, c = document.createElement('canvas');
+      const c = document.createElement('canvas');
       c.width = c.height = Z;
       const f = Math.min(Z / im.naturalWidth, Z / im.naturalHeight), w = im.naturalWidth * f, h = im.naturalHeight * f;
       c.getContext('2d').drawImage(im, (Z - w) / 2, (Z - h) / 2, w, h);

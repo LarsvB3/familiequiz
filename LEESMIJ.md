@@ -35,6 +35,10 @@ Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door j
 
 Na de update van december zijn je eigen woorden en namen (onderdeel 1 en 2) bewaard. Een kopie van je oude inhoud staat in de browser onder `fq.inhoud.<spel>.voor-update`.
 
+## Eigen pionnen
+
+Bij **Voorbereiden → Teams** kies je per team een plaatje voor de pion op het bord (**Plaatje kiezen**). Een PNG met doorzichtige achtergrond ziet er het mooist uit. Zonder plaatje is de pion een rondje met de eerste letter van de teamnaam.
+
 ## Uitleg en teams aan het begin
 
 Klik in het bordscherm op **Start met de uitleg** (of later op **Uitleg & teams**). Je loopt met `spatie` door een paar schermen: welkom, hoe het werkt, de onderdelen, het bord, de telefoon, en daarna de **onthulling van de teams**: speler voor speler, met tromgeroffel. Met **Alles tonen** zie je in één keer alle teams. De teams komen uit Voorbereiden → Teams.
