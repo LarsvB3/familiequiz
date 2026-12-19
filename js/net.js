@@ -117,6 +117,14 @@
       if (d.t === 'buzz') this.onBuzz?.(sp.id, Number(d.ht) || nu, nu);
       else this.onActie?.(sp.id, d);
     },
+    /* Een persoon loskoppelen: de koppeling met zijn telefoon vervalt, zodat hij (op dezelfde of
+       een andere telefoon) zijn naam opnieuw kan kiezen. Punten en voortgang blijven staan. */
+    ontkoppel(sleutel) {
+      for (const [app, sl] of Object.entries(FQ.st.telefoons)) if (sl === sleutel) delete FQ.st.telefoons[app];
+      FQ.bewaar();
+      this.zend();
+      this.onWijziging?.();
+    },
     stuur(c) {
       if (!c.open) return;
       const s = this.staat(), mijn = this.spelerVan(c, s);

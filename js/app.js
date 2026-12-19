@@ -53,6 +53,7 @@
       if (!FQ.geluid.aan) FQ.geluid.stopMuziek(0.2);
       document.querySelectorAll('[data-act="geluid"]').forEach((b) => (b.textContent = FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'));
     },
+    telefoons() { FQ.telefoonsVenster(); },
     home() { FQ.ga('start'); },
     lobby() { FQ.ga('lobby'); },
     beheer() { FQ.ga('beheer'); },
@@ -90,6 +91,46 @@
       });
       d.querySelector('[data-x="1"]').focus();
     });
+  /* Overzicht van alle telefoons, met loskoppelen. Opent over elk scherm heen, het spel loopt gewoon door. */
+  FQ.telefoonsVenster = () => {
+    const d = document.createElement('div');
+    d.className = 'dialoog';
+    document.body.append(d);
+    FQ.dialoogOpen = true;
+    const teken = () => {
+      const gekoppeld = new Set(Object.values(FQ.st.telefoons || {}));
+      const verbonden = new Set();
+      FQ.net.conns.forEach((c) => { const sl = c.open && c.apparaat && FQ.st.telefoons[c.apparaat]; if (sl) verbonden.add(sl); });
+      const rij = (p) => {
+        const st = verbonden.has(p.sleutel) ? ['aan', 'verbonden'] : gekoppeld.has(p.sleutel) ? ['half', 'gekoppeld, nu niet verbonden'] : ['uit', 'geen telefoon'];
+        return `<li><span class="tstip ${st[0]}"></span><b>${e(p.naam)}</b><small>${e(p.team)} · ${st[1]}</small>${gekoppeld.has(p.sleutel) ? `<button class="knop stil klein" data-los="${e(p.sleutel)}">Loskoppelen</button>` : ''}</li>`;
+      };
+      const html = `<div class="dlg telvenster" role="dialog" aria-modal="true"><h2>Telefoons</h2>
+        <p class="klein">Kan iemand zijn naam niet meer kiezen (grijs op de telefoon)? Koppel die persoon hier los. Daarna kiest die op de telefoon opnieuw zijn of haar naam. Punten en voortgang blijven staan.</p>
+        <ul class="tellijst">${FQ.alleSpelers().map(rij).join('')}</ul>
+        <div class="rij eind"><button class="knop primair" data-x="1">Sluiten</button></div></div>`;
+      if (d.dataset.h !== html) { d.dataset.h = html; d.innerHTML = html; }
+    };
+    teken();
+    const iv = setInterval(teken, 1000);
+    const sluit = () => {
+      clearInterval(iv);
+      d.remove();
+      FQ.dialoogOpen = false;
+      document.removeEventListener('keydown', esc, true);
+    };
+    const esc = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); sluit(); } };
+    document.addEventListener('keydown', esc, true);
+    d.addEventListener('click', (ev) => {
+      const los = ev.target.closest('[data-los]');
+      if (los) {
+        const sp = FQ.alleSpelers().find((p) => p.sleutel === los.dataset.los);
+        FQ.net.ontkoppel(los.dataset.los);
+        FQ.melding(`${sp ? sp.naam : 'Speler'} is losgekoppeld en kan opnieuw inloggen.`);
+        teken();
+      } else if (ev.target.closest('[data-x]') || ev.target === d) sluit();
+    });
+  };
   FQ.chip = (t) => `<span class="chip" style="--k:${e(t.kleur)}">${e(t.naam)}</span>`;
   FQ.fmtTijd = (ms) => {
     const s = Math.ceil(ms / 1000);
@@ -275,7 +316,7 @@
 
   /* ---------- Lobby: bord + stand + onderdelen ---------- */
   const STATUS = { open: 'Nog spelen', bezig: 'Bezig', klaar: 'Gespeeld' };
-  FQ.balk = (titel, links = '', rechts = '') => `<header class="balk">${links}<h1>${e(titel)}</h1><div class="acties">${rechts}<button class="knop stil" data-act="geluid">${FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'}</button><button class="knop stil" data-act="volledig">Volledig scherm</button></div></header>`;
+  FQ.balk = (titel, links = '', rechts = '') => `<header class="balk">${links}<h1>${e(titel)}</h1><div class="acties">${rechts}<button class="knop stil" data-act="telefoons">Telefoons</button><button class="knop stil" data-act="geluid">${FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'}</button><button class="knop stil" data-act="volledig">Volledig scherm</button></div></header>`;
 
   FQ.views.lobby = {
     render() {
