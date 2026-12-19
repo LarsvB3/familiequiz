@@ -142,22 +142,23 @@
     geluidTab() {
       const inst = FQ.geluid.muziekInst();
       const tijd = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-      const blok = (soort, titel, uitleg) => {
+      const blok = (soort, titel, uitleg, metDuur = true) => {
         const lijst = inst[soort];
         return `<section><h2>${titel} <small class="klein">(${lijst.length} ${lijst.length === 1 ? 'nummer' : 'nummers'})</small></h2><p class="klein">${uitleg}</p>
           ${lijst.length ? `<div class="muzieklijst">${lijst.map((m, k) => `<div class="muziekrij"><b>${k + 1}. ${e(m.naam)}</b>
               <label class="veld"><span>Begin bij</span><input type="text" inputmode="numeric" data-muziek-start="${soort}.${k}" value="${tijd(m.start || 0)}" placeholder="0:45"></label>
-              <label class="veld"><span>Seconden</span><input type="number" inputmode="numeric" data-muziek-duur="${soort}.${k}" value="${m.duur || 15}"></label>
+              ${metDuur ? `<label class="veld"><span>Seconden</span><input type="number" inputmode="numeric" data-muziek-duur="${soort}.${k}" value="${m.duur || 15}"></label>` : '<span class="klein">speelt tot je de uitleg sluit</span>'}
               <button class="knop" data-act="muziekTest" data-soort="${soort}" data-k="${k}">Afspelen</button>
               <button class="knop stil" data-act="muziekWeg" data-soort="${soort}" data-k="${k}">Weghalen</button></div>`).join('')}</div>`
-            : '<p>Nog geen muziek gekozen: er klinkt nu een ingebouwd deuntje.</p>'}
+            : `<p>${metDuur ? 'Nog geen muziek gekozen: er klinkt nu een ingebouwd deuntje.' : 'Nog geen muziek gekozen: de uitleg is dan stil.'}</p>`}
           <div class="rij"><label class="knop primair">Nummers toevoegen<input type="file" accept="audio/*" multiple data-muziek="${soort}" hidden></label>
-            ${lijst.length ? '<button class="knop stil" data-act="muziekStop">Stop</button>' : `<button class="knop stil" data-act="muziekTest" data-soort="${soort}">Ingebouwd deuntje afspelen</button>`}</div>
+            ${lijst.length ? '<button class="knop stil" data-act="muziekStop">Stop</button>' : metDuur ? `<button class="knop stil" data-act="muziekTest" data-soort="${soort}">Ingebouwd deuntje afspelen</button>` : ''}</div>
         </section>`;
       };
       return `<section><h2>Geluid</h2><p>De klok tikt steeds sneller en harder naarmate de tijd opraakt, pionnen tokken over het bord en bij een opdracht gaat de sirene. Bij een overwinning en bij pech speelt je eigen muziek.</p>
         <p class="klein">Je kunt per soort meerdere nummers toevoegen (meerdere tegelijk selecteren mag). Ze komen <b>om de beurt</b> aan bod: 1, 2, 3, … en dan weer van voren af aan. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. De bestanden blijven alleen in deze browser op dit apparaat (niet in de back-up) en gelden voor beide spellen.</p></section>
         ${blok('winst', 'Overwinning', 'Speelt bij iets goeds: een categorie gehaald, alle woorden geraden, de imposter ontmaskerd, de winnaar van een onderdeel.')}
+        ${blok('intro', 'Uitleg aan het begin', 'Speelt zolang de uitleg en de teamonthulling op het scherm staan, en stopt zodra je naar het bord gaat. Is het nummer afgelopen, dan begint het opnieuw. Heb je meerdere nummers, dan komt elke keer het volgende.', false)}
         ${blok('verlies', 'Pech', 'Speelt bij iets slechts: een categorie niet gehaald, een onschuldige weggestemd, iemand valt af in de finale, een shotje geweigerd.')}`;
     },
     backup() {

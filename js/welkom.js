@@ -29,6 +29,7 @@
         this.volgorde = [];
         for (let k = 0; rijen.some((r) => r.length > k); k++) rijen.forEach((r) => r[k] && this.volgorde.push(r[k]));
         this.onthuld = 0;
+        FQ.geluid.speelAchtergrond('intro');
       }
       const dia = this.dias()[this.s];
       const n = this.dias().length;
@@ -116,6 +117,7 @@
       terug() { if (this.s > 0 && !this.bezig) { this.s--; this.render(); } },
       alles() { if (this.bezig) return; this.onthuld = this.volgorde.length; FQ.geluid.tada(); this.render(); },
     },
+    weg() { FQ.geluid.stopMuziek(1.2); },
     toets(ev) {
       if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'ArrowRight') { ev.preventDefault(); this.act.verder.call(this); }
       else if (ev.key === 'ArrowLeft') this.act.terug.call(this);

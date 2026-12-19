@@ -108,7 +108,7 @@
     // de bestanden zelf staan in IndexedDB onder 'muziek:<id>'. De nummers komen om de beurt aan bod.
     muziekInst() {
       const m = (FQ.ls && FQ.ls.get('fq.muziek', {})) || {};
-      ['winst', 'verlies'].forEach((soort) => {
+      ['winst', 'verlies', 'intro'].forEach((soort) => {
         if (m[soort] && !Array.isArray(m[soort])) m[soort] = [{ id: soort, ...m[soort] }]; // oude opzet: één bestand
         if (!Array.isArray(m[soort])) m[soort] = [];
       });
@@ -152,6 +152,24 @@
       this._speler = a;
       try { await a.play(); } catch (e) { this._speler = null; return false; }
       a._stop = setTimeout(() => { if (this._speler === a) this.stopMuziek(1.5); }, Math.max(2, Number(nr.duur) || 15) * 1000);
+      return true;
+    },
+    /* Achtergrondmuziek (bij de uitleg): het volgende nummer, vanaf het beginpunt, net zo lang tot stopMuziek. */
+    async speelAchtergrond(soort) {
+      this.init();
+      const lijst = this.muziekInst()[soort];
+      if (!this.aan || !lijst.length) return false;
+      const sleutel = 'fq.muziek.volgende.' + soort, i = (FQ.ls.get(sleutel, 0) || 0) % lijst.length, nr = lijst[i];
+      const url = await this.muziekUrl(nr.id);
+      if (!url) return false;
+      this.stopMuziek(0.2);
+      const a = new Audio(url), start = Math.max(0, Number(nr.start) || 0);
+      a.volume = 0.8;
+      a.currentTime = start;
+      a.addEventListener('ended', () => { if (this._speler === a) { a.currentTime = start; a.play().catch(() => {}); } });
+      this._speler = a;
+      try { await a.play(); } catch (e) { this._speler = null; return false; }
+      FQ.ls.set(sleutel, i + 1);
       return true;
     },
     /* Volgende nummer van deze soort, om de beurt. */

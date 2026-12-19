@@ -43,6 +43,8 @@ Bij **Voorbereiden → Teams** kies je per team een plaatje voor de pion op het 
 
 Klik in het bordscherm op **Start met de uitleg** (of later op **Uitleg & teams**). Je loopt met `spatie` door een paar schermen: welkom, hoe het werkt, de onderdelen, het bord, de telefoon, en daarna de **onthulling van de teams**: speler voor speler, met tromgeroffel. Met **Alles tonen** zie je in één keer alle teams. De teams komen uit Voorbereiden → Teams.
 
+Wil je er muziek onder? Voeg in **Voorbereiden → Geluid** bij **Uitleg aan het begin** een of meer nummers toe. Het nummer start zodra je de uitleg opent, begint opnieuw als het afgelopen is, en stopt (met een fade) zodra je naar het bord gaat. Met meerdere nummers komt elke keer het volgende aan bod.
+
 ## Poppetjes, opdrachten en shotjes
 
 - **Poppetjes**: bij Voorbereiden → Teams kies je per speler een plaatje (PNG met doorzichtige achtergrond is het mooist). Het poppetje staat overal waar de naam staat, ook op de telefoons.
@@ -72,7 +74,7 @@ De buzzers verbinden via WebRTC met de gratis openbare PeerJS-server. Laptop en 
 
 - Laptop via HDMI aan de tv, knop **Volledig scherm**.
 - Geluid gaat via de laptop of tv; zet het uit met **Geluid aan/uit**. De klok tikt steeds sneller en harder naarmate de tijd opraakt.
-- Eigen muziek bij een overwinning en bij pech: **Voorbereiden → Geluid**. Voeg per soort zoveel nummers toe als je wilt; ze komen om de beurt aan bod. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. Het bestand blijft alleen in deze browser (niet in de back-up).
+- Eigen muziek bij een overwinning, bij pech en tijdens de uitleg aan het begin: **Voorbereiden → Geluid**. Voeg per soort zoveel nummers toe als je wilt; ze komen om de beurt aan bod. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. Het bestand blijft alleen in deze browser (niet in de back-up).
 - Ging er iets mis met de punten? **Punten aanpassen** op het bordscherm. Elke wijziging is terug te draaien.
 - Na elk onderdeel loopt de pion vanzelf over het bord.
 
