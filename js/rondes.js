@@ -571,7 +571,8 @@
   FQ.rondes.finale = {
     begin(r) {
       const sp = FQ.rondes.finale.standaard(r);
-      return { fase: 'opzet', spelers: sp, volgorde: sp.map((s) => s.id), plaats: {}, ronde: 1, vraag: -1 };
+      const n = FQ.rondes.finale.vragen(r).length;
+      return { fase: 'opzet', spelers: sp, volgorde: sp.map((s) => s.id), plaats: {}, ronde: 1, vraag: n ? (FQ.finaleVanaf() % n) - 1 : -1 };
     },
     standaard(r) {
       const k = Math.max(1, r.inst.spelersPerTeam), sc = FQ.scores();
@@ -589,8 +590,9 @@
     },
     check(r) {
       const w = [], n = FQ.rondes.finale.vragen(r).length, sp = FQ.inh.teams.length * Math.max(1, r.inst.spelersPerTeam);
-      const nodig = Math.ceil((r.inst.seconden / 60) * 8) * (sp - 1);
-      if (n < nodig) w.push(`Er zijn ${n} vragen. Reken op ongeveer ${nodig} vragen (zo'n 8 per minuut).`);
+      const perMin = r.inst.klokStopt ? 20 : 8, nodig = Math.ceil((r.inst.seconden / 60) * perMin) * (sp - 1);
+      const vanaf = FQ.finaleVanaf() % Math.max(1, n), over = n - vanaf;
+      if (over < nodig) w.push(`Er ${over === 1 ? 'is' : 'zijn'} nog ${over} nieuwe ${over === 1 ? 'vraag' : 'vragen'}${vanaf ? ` (vanaf vraag ${vanaf + 1})` : ''}. Reken op ongeveer ${nodig} vragen (zo'n ${perMin} per minuut${r.inst.klokStopt ? ' als de klok stopt tijdens het antwoorden' : ''}).`);
       if (FQ.rondes.finale.punten(r).length < sp) w.push(`Er zijn ${sp} finalisten maar maar ${FQ.rondes.finale.punten(r).length} puntwaarden; de rest krijgt 0.`);
       return w;
     },
@@ -721,6 +723,7 @@
         d.vraag = 0;
         FQ.melding('Alle vragen zijn geweest; we beginnen weer bij de eerste.');
       }
+      FQ.zetFinaleVanaf(d.vraag + 1);
       this.sub = 'vraag';
       this.buzzes = [];
       this.winnaar = null;

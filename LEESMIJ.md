@@ -10,7 +10,7 @@ Een bordspel-quiz voor op de tv: twee spellen (Kerstdiner en Familieweekend), el
 | 2 | **Wie is het?** | De rader staat met de rug naar de tv, het team legt bekende namen uit. 3 minuten. Het team doet alles zelf op de telefoon: de tijd starten, *Goed!* of *Pas*, en na afloop foute namen wegtikken en de punten bevestigen. Passen kan pas na 10 seconden per naam. | `→`/`spatie` = geraden, `←` = overslaan (na 10 s) |
 | 3 | **Categorieën bieden** | 6 categorieën. Iedereen biedt geheim op zijn telefoon hoeveel antwoorden hij kan noemen. Het hoogste bod moet het waarmaken: gehaald = +10 voor je team, niet gehaald = −5. Bij een gelijk bod wint wie het eerst bood. De bieder zit met de rug naar de tv; het team vinkt op de telefoon de genoemde antwoorden aan (nog een keer tikken of *Ongedaan* haalt het weg). | `spatie` verder, antwoorden aanklikken, `→`/`←` ander goed antwoord +1/−1. Bod zonder telefoon: onder de knop op het scherm |
 | 4 | **Imposter** | Iedereen krijgt een vraag op zijn telefoon; één persoon (de imposter) krijgt een net andere. Iedereen antwoordt en de antwoorden komen op de tv. Na 2 vragen stem je voor het eerst op je telefoon wie de imposter is, daarna na elke nieuwe vraag. De imposter blijft het hele potje dezelfde persoon. Bij het stemmen zie je ook de eerdere antwoorden van iedereen. Stem je op een onschuldige, dan kost dat je team −2. Overleeft de imposter tot de laatste 3, dan krijgt zijn team +15. Bij 25 mensen speel je in groepjes van ongeveer 6. | `spatie` verder |
-| 5 | **Snelheidsfinale** | Finalisten buzzen met hun telefoon. Goed = plek omhoog, fout = plek omlaag. Na 2 minuten valt de onderste af. | `G` goed, `F` fout, `A` toon antwoord, `spatie` verder. Zonder telefoon: cijfertoetsen als buzzer |
+| 5 | **Snelheidsfinale** | Finalisten buzzen met hun telefoon. Goed = plek omhoog, fout = plek omlaag. Na 2 minuten valt de onderste af. Er zijn zo'n 200 vragen; een volgende finale gaat verder bij de eerste vraag die nog niet geweest is (terug naar vraag 1 kan in Voorbereiden). | `G` goed, `F` fout, `A` toon antwoord, `spatie` verder. Zonder telefoon: cijfertoetsen als buzzer |
 
 Je kunt bij elk onderdeel kiezen welk soort spel het is. Een spelstand wordt automatisch bewaard, ook als de browser per ongeluk dichtgaat.
 
@@ -21,7 +21,7 @@ Open het spel, kies **Voorbereiden** bij het juiste spel en loop de tabbladen la
 1. **Teams**: namen, kleuren en teamleden (één per regel). De volgorde bepaalt wie wanneer uitlegt.
 2. **Bord**: standaard een spiraal. Upload je eigen ontwerp als afbeelding en klik de vakjes aan (start, dan 1 t/m 100).
 3. **Onderdelen**: woorden, namen, categorieën, imposter-vragen en finalevragen. Categorieën, imposter-vragen en finalevragen staan dicht, zodat je zelf kunt meespelen. De lijsten per team staan dicht, zodat iemand anders de woorden voor jouw team kan invullen zonder dat jij ze ziet.
-4. **Back-up**: download een kopie. Zet hem terug als je op een andere laptop of browser speelt.
+4. **Back-up**: download één bestand met alles van dit spel (teams, woorden, vragen, foto's, poppetjes, pionnen én muziek) en bewaar het op je harde schijf. Zet het terug op een andere laptop of browser, of om een oud spel opnieuw te spelen. De punten gaan niet mee. Onder **Voorbereiden voor een nieuwe groep** haal je in één keer alle poppetjes, pionnen en muziek van dit spel weg.
 
 Er staat voorbeeldinhoud in, zodat je alles kunt uitproberen. Vervang die door je eigen inhoud.
 
@@ -74,7 +74,7 @@ De buzzers verbinden via WebRTC met de gratis openbare PeerJS-server. Laptop en 
 
 - Laptop via HDMI aan de tv, knop **Volledig scherm**.
 - Geluid gaat via de laptop of tv; zet het uit met **Geluid aan/uit**. De klok tikt steeds sneller en harder naarmate de tijd opraakt.
-- Eigen muziek bij een overwinning, bij pech en tijdens de uitleg aan het begin: **Voorbereiden → Geluid**. Voeg per soort zoveel nummers toe als je wilt; ze komen om de beurt aan bod. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. Het bestand blijft alleen in deze browser (niet in de back-up).
+- Eigen muziek bij een overwinning, bij pech en tijdens de uitleg aan het begin: **Voorbereiden → Geluid**. Voeg per soort zoveel nummers toe als je wilt; ze komen om de beurt aan bod. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. De muziek hoort bij het spel: Kerstdiner en Familieweekend hebben elk hun eigen muziek, en de muziek gaat mee in de back-up.
 - Ging er iets mis met de punten? **Punten aanpassen** op het bordscherm. Elke wijziging is terug te draaien.
 - Na elk onderdeel loopt de pion vanzelf over het bord.
 

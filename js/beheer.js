@@ -122,6 +122,7 @@
         html += `<section><h2>Spelregels</h2><div class="velden">${veld('Seconden per ronde', p + '.inst.seconden', 'getal')}${veld('Spelers per team', p + '.inst.spelersPerTeam', 'getal')}${veld('Punten per eindplek (1e, 2e, …)', p + '.inst.punten')}
             ${keuze('Na een fout antwoord', p + '.inst.naFout', [['volgende', 'Door naar de volgende vraag'], ['opnieuw', 'Anderen mogen nog drukken']])}${veld('Klok stopt tijdens het antwoorden', p + '.inst.klokStopt', 'vink')}</div></section>
           <section><h2>Vragen</h2><p class="klein">Eén vraag per regel, met het antwoord na een streep: <code>Hoeveel kaarsen heeft een adventskrans? | 4</code>. De vragen komen in deze volgorde.</p>
+          ${(() => { const n = r.vragen.length, v = n ? FQ.finaleVanaf() % n : 0; return v ? `<p class="waarsch-kort">De vragen 1 tot en met ${v} zijn in een vorige finale al geweest. De volgende finale begint bij <b>vraag ${v + 1}</b> (nog ${n - v} nieuwe vragen). <button class="knop stil klein" data-act="finaleVanafReset">Weer bij vraag 1 beginnen</button></p>` : ''; })()}
           <div class="pools">${this.pool(`${p}.vragen`, 'Vragen', 0, null, 'regel')}</div></section>`;
       }
       return html;
@@ -156,17 +157,21 @@
         </section>`;
       };
       return `<section><h2>Geluid</h2><p>De klok tikt steeds sneller en harder naarmate de tijd opraakt, pionnen tokken over het bord en bij een opdracht gaat de sirene. Bij een overwinning en bij pech speelt je eigen muziek.</p>
-        <p class="klein">Je kunt per soort meerdere nummers toevoegen (meerdere tegelijk selecteren mag). Ze komen <b>om de beurt</b> aan bod: 1, 2, 3, … en dan weer van voren af aan. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. De bestanden blijven alleen in deze browser op dit apparaat (niet in de back-up) en gelden voor beide spellen.</p></section>
+        <p class="klein">Je kunt per soort meerdere nummers toevoegen (meerdere tegelijk selecteren mag). Ze komen <b>om de beurt</b> aan bod: 1, 2, 3, … en dan weer van voren af aan. Vul per nummer in waar het refrein begint en hoe lang het moet spelen. De muziek hoort bij dit spel: het andere spel heeft zijn eigen muziek. Bij <b>Back-up downloaden</b> gaat de muziek mee in het bestand.</p></section>
         ${blok('winst', 'Overwinning', 'Speelt bij iets goeds: een categorie gehaald, alle woorden geraden, de imposter ontmaskerd, de winnaar van een onderdeel.')}
         ${blok('intro', 'Uitleg aan het begin', 'Speelt zolang de uitleg en de teamonthulling op het scherm staan, en stopt zodra je naar het bord gaat. Is het nummer afgelopen, dan begint het opnieuw. Heb je meerdere nummers, dan komt elke keer het volgende.', false)}
         ${blok('verlies', 'Pech', 'Speelt bij iets slechts: een categorie niet gehaald, een onschuldige weggestemd, iemand valt af in de finale, een shotje geweigerd.')}`;
     },
     backup() {
       return `<section><h2>Back-up</h2>
-        <p>Alles staat in deze browser. Maak een back-up voordat je naar een andere laptop of browser gaat, en zet hem daar terug met Back-up terugzetten.</p>
+        <p>Alles staat in deze browser. Een back-up is één bestand met alles van dit spel: teams, woorden, vragen, foto's, poppetjes, pionnen en muziek. Bewaar het op je harde schijf, en zet het terug met Back-up terugzetten (ook op een andere laptop of browser).</p>
+        <p class="klein">De spelstand (punten) gaat niet mee: een teruggezette back-up begint bij nul.</p>
         <div class="rij"><button class="knop primair" data-act="export">Back-up downloaden</button><label class="knop">Back-up terugzetten<input type="file" accept="application/json,.json" data-import hidden></label></div></section>
       <section><h2>Online adres voor de buzzers</h2><p class="klein">Laat leeg als je het spel online opent; dan werkt het vanzelf. Alleen invullen als de telefoons een ander adres moeten openen, bijvoorbeeld <code>https://jouwsite.netlify.app/buzzer.html</code>.</p>
         <div class="velden">${veld('Adres van buzzer.html', 'buzzerUrl')}</div></section>
+      <section><h2>Voorbereiden voor een nieuwe groep</h2>
+        <p class="klein">Haalt alle poppetjes van spelers, alle eigen pionnen en alle muziek van dit spel weg. Teams, woorden en vragen blijven staan. Maak eerst een back-up als je ze wilt bewaren.</p>
+        <div class="rij"><button class="knop" data-act="mediaWeg">Poppetjes, pionnen en muziek weghalen</button></div></section>
       <section><h2>Opnieuw beginnen</h2>
         <div class="rij"><button class="knop" data-act="resetStand">Spelstand op nul zetten</button><button class="knop stil" data-act="voorbeeld">Voorbeeldinhoud terugzetten</button></div>
         <p class="klein">Spelstand op nul zetten haalt alle punten weg en zet alle onderdelen op "nog spelen". Je inhoud blijft staan.</p></section>`;
@@ -407,14 +412,25 @@
         if (!(await FQ.geluid.speelNummer(nr))) FQ.melding('Afspelen lukte niet. Staat het geluid aan?');
       },
       muziekStop() { FQ.geluid.stopMuziek(); },
+      finaleVanafReset() { FQ.zetFinaleVanaf(0); this.render(); },
       async muziekWeg(el) {
         const soort = el.dataset.soort, inst = FQ.geluid.muziekInst(), [m] = inst[soort].splice(Number(el.dataset.k), 1);
         if (!m) return;
         FQ.geluid.stopMuziek();
         FQ.geluid.bewaarMuziek(inst);
-        FQ.geluid.vergeetMuziek(m.id);
-        await FQ.img.weg('muziek:' + m.id);
+        await FQ.geluid.ruimMuziekOp(m.id);
         this.render();
+      },
+      async mediaWeg() {
+        if (!(await FQ.vraag('Alle poppetjes, pionnen en muziek van dit spel weghalen? Teams, woorden en vragen blijven staan.', { ja: 'Weghalen', gevaar: true }))) return;
+        FQ.geluid.stopMuziek();
+        const oud = FQ.geluid.muziekInst();
+        FQ.inh.avatars = {};
+        FQ.inh.teams.forEach((t) => delete t.pion);
+        FQ.geluid.bewaarMuziek({ winst: [], verlies: [], intro: [] });
+        for (const l of Object.values(oud)) for (const nr of l) await FQ.geluid.ruimMuziekOp(nr.id);
+        this.render();
+        FQ.melding('Poppetjes, pionnen en muziek zijn weggehaald.');
       },
       pionWeg(el) {
         delete FQ.inh.teams[Number(el.dataset.i)].pion;

@@ -105,6 +105,7 @@
       r.titel = r.titel || FQ.TYPES[r.type].naam;
     });
     if (typeof inh.buzzerUrl !== 'string') inh.buzzerUrl = '';
+    if (!inh.muziek || typeof inh.muziek !== 'object') inh.muziek = {};
     return inh;
   };
 
@@ -141,7 +142,8 @@
 
   FQ.migreer = (inh, spel) => {
     const versie = inh.versie || 1;
-    if (versie >= 5) return [];
+    if (versie >= 6) return [];
+    if (versie === 5) { extraFinale(inh, spel); return []; }
     try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie > 1 ? '-' + versie : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
     const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
     if (versie < 2) {
@@ -166,18 +168,37 @@
       });
     }
     inh.versie = 5;
+    extraFinale(inh, spel);
     return vervangen;
   };
+  /* Versie 6: extra finalevragen achteraan toevoegen. Bestaande vragen (ook eigen vragen) blijven staan. */
+  function extraFinale(inh, spel) {
+    const f = inh.rondes[4], extra = (window.FQ_EXTRA_FINALE || {})[spel] || [];
+    if (f.type === 'finale') {
+      const al = new Set(f.vragen.map((v) => String(v).trim()));
+      extra.forEach((v) => { if (!al.has(v)) f.vragen.push(v); });
+    }
+    inh.versie = 6;
+  }
+
+  /* Bij welke finalevraag het volgende spel begint: zo krijg je bij een nieuw spel geen vragen die al geweest zijn. */
+  FQ.finaleVanaf = () => (FQ.test ? 0 : Number(FQ.ls.get('fq.finale.vanaf.' + FQ.spel, 0)) || 0);
+  FQ.zetFinaleVanaf = (n) => { if (!FQ.test) FQ.ls.set('fq.finale.vanaf.' + FQ.spel, n); };
 
   FQ.laad = (spel) => {
     FQ.test = false;
     document.body.classList.remove('testmodus');
     FQ.spel = spel;
-    const opgeslagen = FQ.ls.get('fq.inhoud.' + spel);
+    const opgeslagen = FQ.ls.get('fq.inhoud.' + spel), hadMuziek = !!(opgeslagen && opgeslagen.muziek);
     FQ.inh = FQ.normaliseer(opgeslagen || FQ.voorbeeld(spel), spel);
     FQ.st = normaliseerStaat(FQ.ls.get('fq.staat.' + spel));
     if (opgeslagen) {
+      // Muziek was eerst voor beide spellen samen; nu hoort hij bij elk spel apart. Neem de oude instelling over.
+      if (!hadMuziek) FQ.inh.muziek = FQ.kopie(FQ.ls.get('fq.muziek', null) || {});
+      const oudeVersie = FQ.inh.versie || 1, oudAantal = FQ.inh.rondes[4].vragen.length;
       const vervangen = FQ.migreer(FQ.inh, spel);
+      // Was de finale al gespeeld? Dan begint de volgende finale bij de eerste nieuwe vraag.
+      if (oudeVersie < 6 && FQ.st.rondes[4].status === 'klaar' && FQ.ls.get('fq.finale.vanaf.' + spel, null) === null && FQ.inh.rondes[4].vragen.length > oudAantal) FQ.ls.set('fq.finale.vanaf.' + spel, oudAantal);
       vervangen.forEach((i) => {
         FQ.st.rondes[i] = { status: 'open', data: null };
         FQ.st.log = FQ.st.log.filter((l) => l.ronde !== i);
@@ -380,15 +401,29 @@
     inh.rondes.forEach((rd) => rd.categorieen.forEach((c) => c.fotos.forEach((f) => f.img && r.push(f.img))));
     return r.filter((x) => x.startsWith('idb:'));
   }
+  const naarDataUrl = (blob) => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(f.error); f.readAsDataURL(blob); });
   FQ.exporteer = async () => {
     const afb = {};
     for (const r of refs(FQ.inh)) afb[r.slice(4)] = await FQ.img.haal(r.slice(4));
-    return { app: 'familiequiz', versie: 1, spel: FQ.spel, gemaakt: new Date().toString(), inhoud: FQ.inh, afbeeldingen: afb };
+    // muziek: de bestanden zelf gaan mee, als data-url
+    const muziek = {};
+    for (const l of Object.values(FQ.geluid.muziekInst())) for (const nr of l) {
+      const b = await FQ.img.haal('muziek:' + nr.id);
+      if (b instanceof Blob) muziek[nr.id] = await naarDataUrl(b);
+    }
+    return { app: 'familiequiz', versie: 2, muziek, spel: FQ.spel, gemaakt: new Date().toString(), inhoud: FQ.inh, afbeeldingen: afb };
   };
   FQ.importeer = async (obj) => {
     if (!obj || obj.app !== 'familiequiz' || !obj.inhoud) throw new Error('Dit is geen back-up van dit spel.');
     for (const [id, data] of Object.entries(obj.afbeeldingen || {})) if (data) await FQ.img.zet(id, data);
+    for (const [id, url] of Object.entries(obj.muziek || {})) {
+      if (typeof url !== 'string' || !url.startsWith('data:')) continue;
+      await FQ.img.zet('muziek:' + id, await (await fetch(url)).blob());
+      FQ.geluid.vergeetMuziek(id);
+    }
+    const muziekNu = FQ.inh && FQ.inh.muziek, metMuziek = !!obj.inhoud.muziek;
     FQ.inh = FQ.normaliseer(obj.inhoud, FQ.spel);
+    if (!metMuziek && muziekNu) FQ.inh.muziek = muziekNu; // oude back-up zonder muziek: huidige muziek houden
     FQ.migreer(FQ.inh, FQ.spel);
     FQ.bewaar();
   };

@@ -104,17 +104,28 @@
     terug() { this.toon(600, 0.7, 'sawtooth', 0.12, 0, 120); this.toon(900, 0.7, 'triangle', 0.06, 0.05, 180); },
 
     /* ---------- Eigen muziek bij winst en verlies ---------- */
-    // Per soort een lijst nummers: { winst: [{id, naam, start, duur}], verlies: [...] } in localStorage ('fq.muziek');
-    // de bestanden zelf staan in IndexedDB onder 'muziek:<id>'. De nummers komen om de beurt aan bod.
+    // Per soort een lijst nummers: { winst: [{id, naam, start, duur}], verlies: [...], intro: [...] }, per spel
+    // in de inhoud (FQ.inh.muziek); de bestanden zelf staan in IndexedDB onder 'muziek:<id>'. De nummers komen om de beurt aan bod.
     muziekInst() {
-      const m = (FQ.ls && FQ.ls.get('fq.muziek', {})) || {};
+      const m = (FQ.inh && FQ.inh.muziek && typeof FQ.inh.muziek === 'object' ? FQ.kopie(FQ.inh.muziek) : {});
       ['winst', 'verlies', 'intro'].forEach((soort) => {
         if (m[soort] && !Array.isArray(m[soort])) m[soort] = [{ id: soort, ...m[soort] }]; // oude opzet: één bestand
         if (!Array.isArray(m[soort])) m[soort] = [];
       });
       return m;
     },
-    bewaarMuziek(m) { FQ.ls.set('fq.muziek', m); },
+    bewaarMuziek(m) { FQ.inh.muziek = m; FQ.bewaar(); },
+    /* Wordt dit bestand nog gebruikt door een ander spel (of door de oude, gedeelde instelling)? */
+    muziekInGebruik(id) {
+      const ids = (m) => (!m || typeof m !== 'object' ? [] : Object.entries(m).flatMap(([soort, l]) => (Array.isArray(l) ? l.map((n) => n && n.id) : l ? [soort] : [])));
+      const legacy = FQ.ls.get('fq.muziek', null), lijsten = [FQ.inh && FQ.inh.muziek, legacy];
+      Object.keys(FQ.SPELLEN).forEach((sp) => { if (sp !== FQ.spel) { const i = FQ.ls.get('fq.inhoud.' + sp, null); lijsten.push(i && i.muziek); } });
+      return lijsten.some((m) => ids(m).includes(id));
+    },
+    async ruimMuziekOp(id) {
+      this.vergeetMuziek(id);
+      if (!this.muziekInGebruik(id)) await FQ.img.weg('muziek:' + id);
+    },
     _urls: {},
     _speler: null,
     async muziekUrl(id) {
@@ -159,7 +170,7 @@
       this.init();
       const lijst = this.muziekInst()[soort];
       if (!this.aan || !lijst.length) return false;
-      const sleutel = 'fq.muziek.volgende.' + soort, i = (FQ.ls.get(sleutel, 0) || 0) % lijst.length, nr = lijst[i];
+      const sleutel = 'fq.muziek.volgende.' + FQ.spel + '.' + soort, i = (FQ.ls.get(sleutel, 0) || 0) % lijst.length, nr = lijst[i];
       const url = await this.muziekUrl(nr.id);
       if (!url) return false;
       this.stopMuziek(0.2);
@@ -176,7 +187,7 @@
     async speelMuziek(soort) {
       const lijst = this.muziekInst()[soort];
       if (!this.aan || !lijst.length) return false;
-      const sleutel = 'fq.muziek.volgende.' + soort, start = (FQ.ls.get(sleutel, 0) || 0) % lijst.length;
+      const sleutel = 'fq.muziek.volgende.' + FQ.spel + '.' + soort, start = (FQ.ls.get(sleutel, 0) || 0) % lijst.length;
       for (let k = 0; k < lijst.length; k++) {
         const i = (start + k) % lijst.length;
         if (await this.speelNummer(lijst[i])) { FQ.ls.set(sleutel, i + 1); return Math.max(2, Number(lijst[i].duur) || 15); }
