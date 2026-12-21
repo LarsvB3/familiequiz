@@ -142,8 +142,9 @@
 
   FQ.migreer = (inh, spel) => {
     const versie = inh.versie || 1;
-    if (versie >= 6) return [];
-    if (versie === 5) { extraFinale(inh, spel); return []; }
+    if (versie >= 7) return [];
+    if (versie === 6) { versie7(inh, spel); return []; }
+    if (versie === 5) { extraFinale(inh, spel); versie7(inh, spel); return []; }
     try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie > 1 ? '-' + versie : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
     const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
     if (versie < 2) {
@@ -169,6 +170,7 @@
     }
     inh.versie = 5;
     extraFinale(inh, spel);
+    versie7(inh, spel);
     return vervangen;
   };
   /* Versie 6: extra finalevragen achteraan toevoegen. Bestaande vragen (ook eigen vragen) blijven staan. */
@@ -179,6 +181,24 @@
       extra.forEach((v) => { if (!al.has(v)) f.vragen.push(v); });
     }
     inh.versie = 6;
+  }
+
+  /* Versie 7 (Kerstdiner): de finalevragen en categorieën die de groep al kent, gaan eruit; er komen nieuwe voor in de plaats.
+     Eigen vragen en categorieën en de extra finalevragen van versie 6 blijven staan. */
+  function versie7(inh, spel) {
+    const v7 = window.FQ_V7;
+    if (spel === 'kerst' && v7) {
+      const vervang = (r, type, oud, nieuw) => {
+        if (r.type !== type) return;
+        const weg = new Set(oud), al = new Set();
+        r.vragen = r.vragen.filter((v) => !weg.has(String(v).trim()));
+        r.vragen.forEach((v) => al.add(String(v).trim()));
+        nieuw.forEach((v) => { if (!al.has(v)) r.vragen.push(v); });
+      };
+      vervang(inh.rondes[4], 'finale', v7.oud.finale, v7.finale);
+      vervang(inh.rondes[2], 'categorie', v7.oud.categorie, v7.categorie);
+    }
+    inh.versie = 7;
   }
 
   /* Bij welke finalevraag het volgende spel begint: zo krijg je bij een nieuw spel geen vragen die al geweest zijn. */
@@ -199,6 +219,8 @@
       const vervangen = FQ.migreer(FQ.inh, spel);
       // Was de finale al gespeeld? Dan begint de volgende finale bij de eerste nieuwe vraag.
       if (oudeVersie < 6 && FQ.st.rondes[4].status === 'klaar' && FQ.ls.get('fq.finale.vanaf.' + spel, null) === null && FQ.inh.rondes[4].vragen.length > oudAantal) FQ.ls.set('fq.finale.vanaf.' + spel, oudAantal);
+      // Na versie 7 zijn de bekende kerstvragen weg: de volgende finale begint weer vooraan.
+      if (oudeVersie < 7 && spel === 'kerst') FQ.ls.set('fq.finale.vanaf.' + spel, 0);
       vervangen.forEach((i) => {
         FQ.st.rondes[i] = { status: 'open', data: null };
         FQ.st.log = FQ.st.log.filter((l) => l.ronde !== i);
