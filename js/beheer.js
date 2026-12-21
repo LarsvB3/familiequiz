@@ -68,7 +68,9 @@
     bordTab() {
       const b = FQ.inh.bord, pl = this.plaatsen;
       const extra = pl ? `<div class="plaatslaag" data-act="plaatsKlik"></div>${pl.map((p, k) => `<div class="vak geplaatst" style="left:${p.x}%;top:${p.y}%">${k === 0 ? 'S' : k}</div>`).join('')}` : '';
-      return `<section><h2>Het bord</h2>
+      return `<section><h2>Family friendly</h2><p class="klein">Aan: het bord heeft opdrachten <b>zonder drinken</b> (bonussen, straffen, spelletjes en opdrachten voor punten). Uit: het bord met drankopdrachten. Je kunt dit ook op het bordscherm omzetten; de spelstand blijft gewoon staan.</p>
+        <button class="knop stil ffknop${FQ.ff() ? ' aan' : ''}" style="max-width:26rem" data-act="ff" aria-pressed="${FQ.ff()}"><span>Family friendly ${FQ.ff() ? 'staat aan' : 'staat uit'}</span><span class="schakel"></span></button></section>
+      <section><h2>Het bord</h2>
         <p>Standaard is het bord een spiraal van 100 vakjes, zoals een ganzenbord. Wil je je eigen ontwerp? Upload het als afbeelding en klik daarna de vakjes aan, in volgorde: eerst de start, dan vakje 1 tot en met 100.</p>
         <div class="bordvoorbeeld">${pl ? FQ.bord.html({ geenPionnen: true, vakjes: [], extra }).replace('class="route"', 'class="route verborgen"') : FQ.bord.html()}</div>
         ${pl ? `<div class="rij"><b>Klik vakje ${pl.length === 0 ? 'Start' : pl.length} aan</b> <span class="klein">(${pl.length} van 101)</span>

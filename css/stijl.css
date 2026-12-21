@@ -482,6 +482,37 @@ body.testmodus::before { content: 'TESTMODUS · niets wordt bewaard'; position: 
 .tstip.aan { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
 .tstip.half { background: #f4c542; }
 
+/* Family friendly: bonus, straf, opdracht */
+.vak.o-bonus, .shotlegenda .o-bonus, .wk i.o-bonus { background: #1fa865; }
+.vak.o-straf, .shotlegenda .o-straf, .wk i.o-straf { background: #e8344a; }
+.vak.o-opdracht, .shotlegenda .o-opdracht, .wk i.o-opdracht { background: #2f7fe0; }
+.alarm.o-bonus { animation: alarmflitsgroen .5s steps(1) infinite, alarmin .35s ease-out; }
+.alarm.o-bonus h1 { text-shadow: 0 0 1.5rem #2fe08a, 0 .4rem 0 #075a2f; }
+.alarm.o-opdracht { animation: alarmflitsblauw .5s steps(1) infinite, alarmin .35s ease-out; }
+@keyframes alarmflitsblauw { 0% { background: #062a55; } 50% { background: #0b0d2a; } }
+.alarm.o-opdracht h1 { text-shadow: 0 0 1.5rem #6fb0ff, 0 .4rem 0 #0b3a78; }
+.alarm.ff.o-iedereen { animation: alarmflitsoranje .5s steps(1) infinite, alarmin .35s ease-out; }
+@keyframes alarmflitsoranje { 0% { background: #4a2600; } 50% { background: #0b0d2a; } }
+.alarm.ff .zwaai { opacity: .3; }
+.puntbadge { font: 700 clamp(2.4rem, 6vw, 4.5rem) / 1 Fredoka, sans-serif; padding: .3rem 1.4rem; border-radius: 1.2rem; background: #fff; color: #0b7a3e; box-shadow: 0 .4rem 0 rgba(0,0,0,.3); animation: pomp .9s ease-in-out infinite; }
+.puntbadge.min { color: #c4162b; }
+.puntbadge.klein { font-size: clamp(1.3rem, 2.6vw, 2rem); padding: .4rem 1rem; }
+.uitslagkeuze { background: rgba(0,0,0,.45); border-radius: 1rem; padding: .7rem 1.2rem; }
+.uitslagkeuze p { margin: 0 0 .5rem; font-weight: 700; font-size: 1.2rem; }
+.uitslagkeuze .rij { justify-content: center; flex-wrap: wrap; }
+.uitslagkeuze [data-kies] { border-left: .4rem solid var(--k); }
+.uitslagkeuze .knop.gekozen { background: var(--accent); color: #1a1200; box-shadow: 0 0 0 .2rem #fff; }
+.ffknop { display: flex; align-items: center; gap: .6rem; width: 100%; justify-content: space-between; margin: .4rem 0; }
+.ffknop .schakel { width: 2.6rem; height: 1.4rem; border-radius: 999px; background: rgba(255,255,255,.25); position: relative; flex: none; transition: background .2s; }
+.ffknop .schakel::after { content: ''; position: absolute; top: .15rem; left: .15rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; transition: transform .2s; }
+.ffknop.aan .schakel { background: #1fa865; }
+.ffknop.aan .schakel::after { transform: translateX(1.2rem); }
+
+.vak.o-vooruit, .shotlegenda .o-vooruit, .wk i.o-vooruit { background: #9ccc2a; }
+.vak.o-terug, .shotlegenda .o-terug, .wk i.o-terug { background: #4a4f63; }
+.alarm.o-vooruit { animation: alarmflitsgroen .5s steps(1) infinite, alarmin .35s ease-out; }
+.alarm.o-vooruit h1 { text-shadow: 0 0 1.5rem #c6f05a, 0 .4rem 0 #3d5a07; }
+
 /* Opdracht: weigeren */
 .alarm .weigeren { background: rgba(0,0,0,.45); border-radius: 1rem; padding: .6rem 1rem; font-size: 1rem; }
 .alarm .weigeren p { margin: 0 0 .4rem; }

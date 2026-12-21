@@ -54,6 +54,13 @@
       document.querySelectorAll('[data-act="geluid"]').forEach((b) => (b.textContent = FQ.geluid.aan ? 'Geluid aan' : 'Geluid uit'));
     },
     telefoons() { FQ.telefoonsVenster(); },
+    ff() {
+      if (document.querySelector('.alarm') || document.querySelector('.pion.actief')) return;
+      FQ.inh.familyFriendly = !FQ.ff();
+      FQ.bewaar();
+      FQ.melding(FQ.ff() ? 'Family friendly staat aan: het bord heeft nu opdrachten zonder drinken.' : 'Family friendly staat uit: het bord heeft weer drankopdrachten.');
+      FQ.huidig()?.render?.();
+    },
     home() { FQ.ga('start'); },
     lobby() { FQ.ga('lobby'); },
     beheer() { FQ.ga('beheer'); },
@@ -333,7 +340,8 @@
         <aside class="stand">
           <h2>Stand</h2>
           <ol>${teams.map((t) => `<li style="--k:${e(t.kleur)}" data-flip="${e(t.id)}"><span class="stip"></span><span class="tn"><b>${e(t.naam)}</b><span class="avarij">${t.leden.map((n) => `<span title="${e(n)}">${FQ.ava(n, 'klein')}</span>`).join('')}</span></span><span class="sc" data-score="${e(t.id)}">${FQ.st.getoond[t.id] || 0}${sc[t.id] > FQ.vak(sc[t.id]) && FQ.slagboomDicht() ? `<small class="wacht">+${sc[t.id] - FQ.vak(sc[t.id])} in de wacht</small>` : ''}</span></li>`).join('')}</ol>
-          <ul class="shotlegenda"><li><i class="o-drinken"></i>Drinken</li><li><i class="o-uitdelen"></i>Uitdelen</li><li><i class="o-spel"></i>Spelletje</li><li><i class="o-iedereen"></i>Iedereen</li><li class="regel">Elk vakje van 5 heeft een eigen opdracht; klik erop om te zien welke.${FQ.slagboomDicht() ? ` De slagboom bij ${FQ.SLAGBOOM} gaat pas open in de finale; punten erboven blijven in de wacht.` : ''} Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.</li></ul>
+          <button class="knop stil ffknop${FQ.ff() ? ' aan' : ''}" data-act="ff" aria-pressed="${FQ.ff()}"><span>Family friendly <small>${FQ.ff() ? '(zonder drinken)' : '(uit: met drankopdrachten)'}</small></span><span class="schakel"></span></button>
+          <ul class="shotlegenda">${FQ.legenda().map(([k, n]) => `<li><i class="o-${k}"></i>${n}</li>`).join('')}<li class="regel">De helft van de vakjes heeft een opdracht; klik erop om te zien welke.${FQ.slagboomDicht() ? ` De slagboom bij ${FQ.SLAGBOOM} gaat pas open in de finale; punten erboven blijven in de wacht.` : ''}${FQ.ff() ? '' : ` Shotje geweigerd? ${FQ.WEIGER_STAPPEN} vakjes terug per shotje.`}</li></ul>
           ${!FQ.heeftVoortgang(FQ.st) ? '<button class="knop primair groot" data-act="welkom">Start met de uitleg</button>' : ''}
           ${alles ? '<button class="knop primair groot" data-act="einde">Eindstand</button>' : volgende >= 0 ? `<button class="knop primair groot" data-act="ronde" data-i="${volgende}">Naar onderdeel ${volgende + 1}</button>` : ''}
         </aside>

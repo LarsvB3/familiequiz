@@ -132,58 +132,202 @@
     85: { soort: 'uitdelen', titel: 'Bijna thuis', tekst: '<b>{t}</b> deelt <b>één shotje per teamlid</b> uit.', glazen: 3, wie: 'anderen' },
     90: { soort: 'drinken', titel: 'Hoogmoed', tekst: 'Wie bijna wint, betaalt: het <b>hele team</b> van <b>{t}</b> neemt een shot.', glazen: 3, wie: 'team' },
     95: { soort: 'iedereen', titel: 'Op de winst', tekst: '<b>Iedereen behalve {t}</b> neemt een shot. Bijna bij de finish!', glazen: 3, wie: 'anderen' },
+    // Extra vakjes (december 2026): de helft van het bord heeft nu een opdracht.
+    2: { soort: 'drinken', titel: 'Slokje', tekst: '<b>Iedereen van {t}</b> neemt 2 slokken. Rustig aan, het is nog vroeg.', glazen: 1, wie: 'team' },
+    4: { soort: 'vooruit', titel: 'Rugwind', tekst: 'De wind zit mee: <b>{t}</b> gaat <b>2 vakjes vooruit</b>.', punten: 2 },
+    7: { soort: 'spel', titel: 'Duimworstelen', tekst: 'Eén van <b>{t}</b> duimworstelt met iemand uit een ander team. De verliezer neemt <b>3 slokken</b>.', glazen: 1, wie: 'iedereen' },
+    12: { soort: 'uitdelen', titel: 'Slokkenbank', tekst: '<b>{t}</b> deelt <b>5 slokken</b> uit, verdeeld zoals jullie willen.', glazen: 2, wie: 'anderen' },
+    14: { soort: 'terug', titel: 'Gestruikeld', tekst: 'Oeps: <b>{t}</b> gaat <b>2 vakjes terug</b>.', punten: -2 },
+    17: { soort: 'iedereen', titel: 'Glazen omhoog', tekst: '<b>Iedereen</b> heft het glas en neemt een slok. Wie het laatst zijn glas omhoog had, neemt er nog één.', glazen: 2, wie: 'iedereen' },
+    22: { soort: 'spel', titel: 'Neus!', tekst: 'Op <b>3</b> legt iedereen een vinger op zijn neus. Wie het laatst is, neemt een <b>shotje</b>. {t} telt af.', glazen: 1, wie: 'iedereen' },
+    24: { soort: 'drinken', titel: 'Kapitein', tekst: 'De <b>oudste</b> van <b>{t}</b> neemt een shotje.', glazen: 1, wie: 'team' },
+    27: { soort: 'vooruit', titel: 'Schatkist', tekst: '<b>{t}</b> vindt een schatkist: <b>3 vakjes vooruit</b>.', punten: 3 },
+    32: { soort: 'spel', titel: 'Ik heb nog nooit…', tekst: '<b>{t}</b> bedenkt <b>3 keer</b> "Ik heb nog nooit…". Wie het wél heeft gedaan, neemt een slok.', glazen: 2, wie: 'iedereen' },
+    34: { soort: 'uitdelen', titel: 'Cadeautje', tekst: '<b>{t}</b> geeft één <b>shotje</b> cadeau aan iemand uit een ander team.', glazen: 1, wie: 'anderen' },
+    37: { soort: 'drinken', titel: 'Tolpoort', tekst: 'Wie hier langs wil, betaalt tol: het <b>hele team</b> van <b>{t}</b> neemt 2 slokken.', glazen: 2, wie: 'team' },
+    42: { soort: 'spel', titel: 'Staarwedstrijd', tekst: 'Eén van <b>{t}</b> houdt een staarwedstrijd met iemand uit een ander team. Wie het eerst lacht of knippert, neemt een <b>shotje</b>.', glazen: 1, wie: 'iedereen' },
+    44: { soort: 'iedereen', titel: 'Waterval', tekst: '<b>{t}</b> begint te drinken, daarna de rest om de beurt in de kring. Je mag pas stoppen als degene vóór je stopt.', glazen: 3, wie: 'iedereen' },
+    47: { soort: 'drinken', titel: 'Spiegel', tekst: 'Eén van <b>{t}</b> neemt een shotje en kiest iemand die het <b>precies na</b> moet doen.', glazen: 2, wie: 'iedereen' },
+    52: { soort: 'vooruit', titel: 'Kortere weg', tekst: '<b>{t}</b> neemt een kortere weg: <b>3 vakjes vooruit</b>.', punten: 3 },
+    54: { soort: 'uitdelen', titel: 'Wijsvinger', tekst: 'Op 3 wijst iedereen van <b>{t}</b> tegelijk iemand aan. Wie de meeste vingers krijgt, neemt een <b>shotje</b>.', glazen: 1, wie: 'anderen' },
+    57: { soort: 'spel', titel: 'Raad het getal', tekst: 'Eén van <b>{t}</b> denkt aan een getal van 1 tot 20; de rest raadt om de beurt. Wie het raadt, mag <b>2 shotjes</b> uitdelen.', glazen: 2, wie: 'iedereen' },
+    62: { soort: 'terug', titel: 'Pech', tekst: 'Niet je dag: <b>{t}</b> gaat <b>2 vakjes terug</b>.', punten: -2 },
+    64: { soort: 'drinken', titel: 'Lang en kort', tekst: 'De <b>langste</b> en de <b>kortste</b> van <b>{t}</b> nemen samen een shotje.', glazen: 2, wie: 'team' },
+    67: { soort: 'iedereen', titel: 'Tafelregel', tekst: '<b>{t}</b> verzint een regel, bijvoorbeeld "niemand zegt ja". Tot het volgende onderdeel: wie de regel breekt, neemt een slok.', glazen: 1, wie: 'iedereen' },
+    72: { soort: 'spel', titel: 'Armworstelen', tekst: 'Eén van <b>{t}</b> armworstelt met iemand uit een ander team. De verliezer neemt een <b>shotje</b>.', glazen: 1, wie: 'iedereen' },
+    74: { soort: 'vooruit', titel: 'Lift', tekst: '<b>{t}</b> krijgt een lift: <b>4 vakjes vooruit</b>.', punten: 4 },
+    77: { soort: 'uitdelen', titel: 'Jackpot', tekst: '<b>{t}</b> mag <b>2 shotjes</b> uitdelen.', glazen: 2, wie: 'anderen' },
+    82: { soort: 'drinken', titel: 'Bijna thuis-slok', tekst: 'Het hele team van <b>{t}</b> neemt een slok op hoe ver jullie al zijn.', glazen: 1, wie: 'team' },
+    84: { soort: 'terug', titel: 'Terug in de tijd', tekst: '<b>{t}</b> gaat <b>3 vakjes terug</b>.', punten: -3 },
+    87: { soort: 'iedereen', titel: 'Op {t}!', tekst: '<b>Iedereen</b> neemt 2 slokken op <b>{t}</b>.', glazen: 2, wie: 'iedereen' },
+    92: { soort: 'spel', titel: 'Snelste glas', tekst: 'Eén speler per team drinkt een glas (water mag ook) zo snel mogelijk leeg. De snelste mag <b>2 shotjes</b> uitdelen.', glazen: 2, wie: 'iedereen' },
+    94: { soort: 'drinken', titel: 'Zenuwen', tekst: 'Het hele team van <b>{t}</b> neemt een slok van de spanning.', glazen: 1, wie: 'team' },
+    97: { soort: 'uitdelen', titel: 'Finishshot', tekst: '<b>{t}</b> deelt <b>3 shotjes</b> uit.', glazen: 3, wie: 'anderen' },
   };
-  FQ.bordOpdracht = (vak) => FQ.OPDRACHTEN[vak] || null;
+
+  /* Family friendly: zonder drinken. soort: bonus (vooruit), straf (terug), spel (winnaar krijgt punten),
+     opdracht (lukt het het team: punten), iedereen (voor de gezelligheid, zonder punten).
+     punten: meteen voor het team op het vakje. winst: voor het winnende team (spel) of als het lukt (opdracht). */
+  FQ.OPDRACHTEN_FF = {
+    2: { soort: 'bonus', titel: 'Goede start', tekst: 'Lekker begonnen! <b>{t}</b> gaat <b>2 vakjes vooruit</b>.', punten: 2 },
+    4: { soort: 'opdracht', titel: 'Kerstkoor', tekst: '<b>{t}</b> zingt samen het refrein van een kerstlied. Zingt het hele team mee?', winst: 2 },
+    5: { soort: 'spel', titel: 'Duel!', tekst: 'Eén van <b>{t}</b> daagt iemand uit een ander team uit: <b>steen, papier, schaar</b>, best of 3.', winst: 3 },
+    7: { soort: 'straf', titel: 'Gladde ijsbaan', tekst: '<b>{t}</b> glijdt uit: <b>2 vakjes terug</b>.', punten: -2 },
+    10: { soort: 'spel', titel: 'Duimworstelen', tekst: 'Eén van <b>{t}</b> duimworstelt met iemand uit een ander team.', winst: 3 },
+    12: { soort: 'opdracht', titel: 'Tongbreker', tekst: 'Eén van <b>{t}</b> zegt <b>3 keer snel</b> achter elkaar: <em>"De kat krabt de krullen van de trap."</em> Foutloos?', winst: 2 },
+    14: { soort: 'bonus', titel: 'Rugwind', tekst: 'De wind zit mee: <b>{t}</b> gaat <b>3 vakjes vooruit</b>.', punten: 3 },
+    15: { soort: 'opdracht', titel: 'Kerstboom', tekst: 'De <b>jongste</b> van <b>{t}</b> noemt binnen <b>30 seconden</b> 8 dingen die je in een kerstboom kunt hangen.', winst: 2 },
+    17: { soort: 'spel', titel: 'Staarwedstrijd', tekst: 'Eén van <b>{t}</b> houdt een staarwedstrijd met iemand uit een ander team. Wie het eerst lacht of knippert, verliest.', winst: 3 },
+    20: { soort: 'straf', titel: 'Cadeau vergeten', tekst: '<b>{t}</b> is een cadeautje vergeten en moet terug om het te halen: <b>3 vakjes terug</b>.', punten: -3 },
+    22: { soort: 'opdracht', titel: 'Uitbeelden', tekst: 'Eén van <b>{t}</b> beeldt een dier uit, zonder geluid. Raadt het eigen team het binnen <b>30 seconden</b>?', winst: 3 },
+    24: { soort: 'spel', titel: 'Noem maar op', tekst: '<b>{t}</b> kiest een categorie (bijvoorbeeld automerken). Iedereen noemt er om de beurt één. Wie niets weet of iets herhaalt, ligt eruit. Het team van de laatste die overblijft, wint.', winst: 3 },
+    25: { soort: 'bonus', titel: 'Cadeautje!', tekst: '<b>{t}</b> pakt een cadeautje uit: <b>3 vakjes vooruit</b>.', punten: 3 },
+    27: { soort: 'opdracht', titel: 'Neuriën', tekst: 'Eén van <b>{t}</b> neuriet een liedje. Raadt het eigen team het binnen <b>30 seconden</b>?', winst: 2 },
+    30: { soort: 'spel', titel: 'Limoenen!', tekst: 'We spelen <b>één potje Limoenen</b>. Het team van wie als laatste overblijft, wint.', winst: 3 },
+    32: { soort: 'straf', titel: 'Sneeuwstorm', tekst: '<b>{t}</b> raakt de weg kwijt in de sneeuw: <b>2 vakjes terug</b>.', punten: -2 },
+    34: { soort: 'opdracht', titel: 'Kerstman', tekst: 'Eén van <b>{t}</b> doet zijn of haar beste <b>kerstman-imitatie</b>. Vinden de andere teams het overtuigend?', winst: 2 },
+    35: { soort: 'spel', titel: 'Iets roods!', tekst: 'Eén speler per team. Op <b>3</b>: wie het eerst iets <b>roods</b> aanraakt dat niet van hemzelf is, wint.', winst: 3 },
+    37: { soort: 'bonus', titel: 'Kortere weg', tekst: '<b>{t}</b> neemt een kortere weg: <b>3 vakjes vooruit</b>.', punten: 3 },
+    40: { soort: 'iedereen', titel: 'Groepsfoto', tekst: 'Tijd voor een <b>groepsfoto</b>, met <b>{t}</b> vooraan in het midden!' },
+    42: { soort: 'spel', titel: 'Hoger of lager', tekst: 'Eén van <b>{t}</b> denkt aan een getal van 1 tot 100. De andere teams raden om de beurt, met als hint "hoger" of "lager". Het team dat het raadt, wint.', winst: 3 },
+    44: { soort: 'straf', titel: 'Lekke band', tekst: 'De slee van <b>{t}</b> heeft een lekke band: <b>2 vakjes terug</b>.', punten: -2 },
+    45: { soort: 'opdracht', titel: 'Tien landen', tekst: '<b>{t}</b> noemt samen binnen <b>30 seconden</b> 10 landen in Europa.', winst: 2 },
+    47: { soort: 'spel', titel: 'Schatting', tekst: 'Elk team schat: hoeveel jaar zijn <b>alle spelers samen</b> oud? Het team dat er het dichtst bij zit, wint.', winst: 3 },
+    50: { soort: 'bonus', titel: 'Halverwege!', tekst: 'Applaus voor <b>{t}</b>: halverwege! Als beloning <b>2 vakjes vooruit</b>.', punten: 2 },
+    52: { soort: 'opdracht', titel: 'Complimentje', tekst: 'Eén van <b>{t}</b> geeft iedereen van een ander team een <b>gemeend compliment</b>. Klinkt het echt gemeend?', winst: 2 },
+    54: { soort: 'straf', titel: 'Kerstman kwijt', tekst: '<b>{t}</b> is de kerstman kwijt en gaat hem zoeken: <b>3 vakjes terug</b>.', punten: -3 },
+    55: { soort: 'spel', titel: 'Wie lacht, verliest', tekst: 'Eén van <b>{t}</b> probeert iemand uit een ander team binnen <b>30 seconden</b> aan het lachen te krijgen. Lukt het, dan wint {t}; anders het andere team.', winst: 3 },
+    57: { soort: 'bonus', titel: 'Sneeuwschuiver', tekst: 'De weg is vrij: <b>{t}</b> gaat <b>2 vakjes vooruit</b>.', punten: 2 },
+    60: { soort: 'opdracht', titel: 'Teamfoto', tekst: '<b>{t}</b> maakt binnen <b>30 seconden</b> een creatieve teamfoto in kerstpose. Vinden de andere teams hem mooi?', winst: 2 },
+    62: { soort: 'spel', titel: 'Flamingo', tekst: 'Eén speler per team gaat op <b>één been</b> staan, ogen dicht. Wie het langst blijft staan, wint.', winst: 3 },
+    64: { soort: 'straf', titel: 'Bevroren', tekst: '<b>{t}</b> is even bevroren: <b>2 vakjes terug</b>.', punten: -2 },
+    65: { soort: 'opdracht', titel: 'Zonder ehm', tekst: 'Eén van <b>{t}</b> praat <b>30 seconden</b> over kerst zonder "ehm" te zeggen.', winst: 3 },
+    67: { soort: 'iedereen', titel: 'Stoelendans', tekst: '<b>Iedereen</b> schuift één plek op naar links. Nieuwe buren!' },
+    70: { soort: 'spel', titel: 'Muziekquiz', tekst: 'Eén van <b>{t}</b> laat 5 seconden van een liedje horen. Wie het eerst titel en artiest noemt, wint voor zijn team.', winst: 3 },
+    72: { soort: 'bonus', titel: 'Lift', tekst: '<b>{t}</b> krijgt een lift: <b>4 vakjes vooruit</b>.', punten: 4 },
+    74: { soort: 'opdracht', titel: 'Rijmpje', tekst: '<b>{t}</b> maakt binnen <b>1 minuut</b> een rijmpje van 4 regels over een ander team.', winst: 3 },
+    75: { soort: 'straf', titel: 'Omweg', tekst: '<b>{t}</b> neemt een verkeerde afslag: <b>3 vakjes terug</b>.', punten: -3 },
+    77: { soort: 'spel', titel: 'Merkenstrijd', tekst: 'Eén speler per team noemt om de beurt een <b>automerk</b>. Wie niets weet of iets herhaalt, ligt eruit. De laatste wint.', winst: 3 },
+    80: { soort: 'opdracht', titel: 'Wie is het?', tekst: 'Eén van <b>{t}</b> beschrijft iemand in de kamer zonder de naam te noemen. Raadt het eigen team het binnen <b>30 seconden</b>?', winst: 2 },
+    82: { soort: 'bonus', titel: 'Sprintje', tekst: '<b>{t}</b> trekt een sprintje: <b>2 vakjes vooruit</b>.', punten: 2 },
+    84: { soort: 'opdracht', titel: 'Kop of munt', tekst: 'Eén van <b>{t}</b> kiest kop of munt, en dan gooit iemand anders de munt op. Goed gegokt?', winst: 3 },
+    85: { soort: 'straf', titel: 'Valse start', tekst: '<b>{t}</b> was te vroeg weg: <b>2 vakjes terug</b>.', punten: -2 },
+    87: { soort: 'opdracht', titel: 'Snel interview', tekst: 'Een ander team stelt één van <b>{t}</b> 3 snelle vragen. Lukt het om elke vraag binnen <b>3 seconden</b> te beantwoorden?', winst: 2 },
+    90: { soort: 'spel', titel: 'Toernooi', tekst: 'Eén speler per team: een <b>steen-papier-schaartoernooi</b>. Het team van de winnaar wint.', winst: 3 },
+    92: { soort: 'straf', titel: 'Bijna…', tekst: 'Te vroeg gejuicht: <b>{t}</b> gaat <b>2 vakjes terug</b>.', punten: -2 },
+    94: { soort: 'opdracht', titel: 'Overwinningsdans', tekst: '<b>{t}</b> doet 10 seconden een overwinningsdansje. Doet het hele team mee?', winst: 2 },
+    95: { soort: 'iedereen', titel: 'Staande ovatie', tekst: '<b>Iedereen</b> staat op voor <b>{t}</b>: bijna bij de finish!' },
+    97: { soort: 'bonus', titel: 'Eindsprint', tekst: '<b>{t}</b> zet de eindsprint in: <b>2 vakjes vooruit</b>.', punten: 2 },
+  };
+  FQ.legenda = () => (FQ.ff()
+    ? [['bonus', 'Bonus'], ['straf', 'Straf'], ['spel', 'Spelletje'], ['opdracht', 'Opdracht'], ['iedereen', 'Iedereen']]
+    : [['drinken', 'Drinken'], ['uitdelen', 'Uitdelen'], ['spel', 'Spelletje'], ['iedereen', 'Iedereen'], ['vooruit', 'Vooruit'], ['terug', 'Terug']]);
+  FQ.ff = () => !!(FQ.inh && FQ.inh.familyFriendly);
+  FQ.bordOpdracht = (vak) => (FQ.ff() ? FQ.OPDRACHTEN_FF : FQ.OPDRACHTEN)[vak] || null;
   FQ.WEIGER_STAPPEN = 2; // vakjes terug per geweigerd shotje
 
   const glas = `<svg class="glas" viewBox="0 0 60 80" aria-hidden="true"><path class="rand" d="M6 6 L54 6 L46 74 L14 74 Z"/><clipPath id="glasvorm"><path d="M8 8 L52 8 L44.5 72 L15.5 72 Z"/></clipPath><g clip-path="url(#glasvorm)"><rect class="drank" x="0" y="20" width="60" height="60"/></g><path class="glans" d="M14 12 L18 66"/></svg>`;
 
   // voorbeeld: alleen laten zien wat het vakje doet (klik op het bord); er verandert niets aan de stand.
+  // Belooft true als er punten zijn veranderd (dan lopen de pionnen daarna nog een keer).
   FQ.alarm = (teamId, opdr, vak, voorbeeld = false) => new Promise((klaar) => {
-    const t = FQ.team(teamId);
-    const leden = opdr.wie === 'team' ? t.leden : opdr.wie === 'anderen' ? FQ.inh.teams.filter((x) => x.id !== teamId).flatMap((x) => x.leden) : FQ.inh.teams.flatMap((x) => x.leden);
+    const t = FQ.team(teamId), ff = FQ.ff();
+    const soort = opdr.punten ? 'punten' : opdr.winst ? (opdr.soort === 'spel' ? 'winnaar' : 'gelukt') : ff ? 'geen' : 'drank';
+    const wie = opdr.wie || (['bonus', 'straf', 'opdracht', 'vooruit', 'terug'].includes(opdr.soort) ? 'team' : 'iedereen');
+    const leden = wie === 'team' ? t.leden : wie === 'anderen' ? FQ.inh.teams.filter((x) => x.id !== teamId).flatMap((x) => x.leden) : FQ.inh.teams.flatMap((x) => x.leden);
     const weiger = {};
+    let keuze = null; // winnaar: team-id; gelukt: true/false
     const div = document.createElement('div');
-    div.className = 'alarm o-' + opdr.soort;
+    div.className = 'alarm o-' + opdr.soort + (ff ? ' ff' : '');
     div.style.setProperty('--k', t.kleur);
     div.setAttribute('role', 'alertdialog');
-    const label = { drinken: 'Drinken', uitdelen: 'Uitdelen', iedereen: 'Iedereen', spel: 'Spelletje' }[opdr.soort];
+    const label = { drinken: 'Drinken', uitdelen: 'Uitdelen', iedereen: 'Iedereen', spel: 'Spelletje', bonus: 'Bonus', straf: 'Straf', opdracht: 'Opdracht', vooruit: 'Vooruit', terug: 'Terug' }[opdr.soort] || '';
+    const vk = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'vakje' : 'vakjes'}`;
+    const badge = soort === 'punten' ? `<div class="puntbadge ${opdr.punten > 0 ? 'plus' : 'min'}">${vk(opdr.punten)}</div>`
+      : soort === 'winnaar' ? `<div class="puntbadge plus klein">${vk(opdr.winst)} voor de winnaar</div>`
+      : soort === 'gelukt' ? `<div class="puntbadge plus klein">${vk(opdr.winst)} als het lukt</div>`
+      : soort === 'drank' ? `<div class="glazen">${glas.repeat(Math.max(1, Math.min(3, opdr.glazen || 1)))}</div>` : '';
+    const kiezen = voorbeeld ? ''
+      : soort === 'winnaar' ? `<div class="uitslagkeuze"><p>Wie heeft er gewonnen?</p><div class="rij">${FQ.inh.teams.map((x, k) => `<button class="knop" style="--k:${e(x.kleur)}" data-kies="${e(x.id)}">${e(x.naam)} <kbd>${k + 1}</kbd></button>`).join('')}</div></div>`
+      : soort === 'gelukt' ? `<div class="uitslagkeuze"><p>Is het gelukt?</p><div class="rij"><button class="knop" data-gelukt="1">Gelukt! <kbd>1</kbd></button><button class="knop" data-gelukt="0">Niet gelukt <kbd>2</kbd></button></div></div>`
+      : '';
+    const knopTekst = () => {
+      if (voorbeeld) return 'Sluiten';
+      if (soort === 'drank') return Object.values(weiger).some(Boolean) ? 'Straf uitdelen en verder' : 'Proost! Verder';
+      if (soort === 'winnaar' && keuze) return `${vk(opdr.winst)} voor ${e(FQ.team(keuze).naam)}`;
+      if (soort === 'gelukt' && keuze !== null) return keuze ? `${vk(opdr.winst)} en verder` : 'Jammer, verder';
+      if (soort === 'winnaar' || soort === 'gelukt') return 'Verder zonder punten';
+      return 'Verder';
+    };
     div.innerHTML = `<div class="zwaai links"></div><div class="zwaai rechts"></div>
       <div class="alarm-inhoud">
         <p class="vakje">Vakje ${vak} · ${label}</p>
-        <div class="glazen">${glas.repeat(Math.max(1, Math.min(3, opdr.glazen || 1)))}</div>
-        <h1>${e(opdr.titel)}</h1>
+        ${badge}
+        <h1>${e(opdr.titel.replace(/\{t\}/g, t.naam))}</h1>
         <p class="regel">${opdr.tekst.replace(/\{t\}/g, e(t.naam))}</p>
-        ${leden.length <= 12 ? `<div class="avarij groot${leden.length > 8 ? ' veel' : ''}">${leden.map((n) => `<span>${FQ.ava(n, 'middel')}<small>${e(n)}</small></span>`).join('')}</div>` : ''}
+        ${leden.length <= 12 && soort !== 'punten' ? `<div class="avarij groot${leden.length > 8 ? ' veel' : ''}">${leden.map((n) => `<span>${FQ.ava(n, 'middel')}<small>${e(n)}</small></span>`).join('')}</div>` : ''}
         ${voorbeeld ? '<p class="voorbeeldlabel">Voorbeeld: zo ziet dit vakje eruit als een team erop landt. Er verandert niets aan de stand.</p>' : ''}
-        <div class="weigeren"${voorbeeld ? ' hidden' : ''}><p>Shotje geweigerd? Dan gaat dat team <b>${FQ.WEIGER_STAPPEN} vakjes terug per shotje</b>.</p>
+        ${kiezen}
+        ${soort === 'drank' ? `<div class="weigeren"${voorbeeld ? ' hidden' : ''}><p>Shotje geweigerd? Dan gaat dat team <b>${FQ.WEIGER_STAPPEN} vakjes terug per shotje</b>.</p>
           <div class="weigerteams">${FQ.inh.teams.map((x) => `<div class="weigerteam" style="--k:${e(x.kleur)}"><b>${e(x.naam)}</b>
-            <button class="knop klein" data-w="${e(x.id)}" data-n="-1" aria-label="Eén minder">−</button><output data-uit="${e(x.id)}">0</output><button class="knop klein" data-w="${e(x.id)}" data-n="1" aria-label="Eén meer">+</button><small data-terug="${e(x.id)}"></small></div>`).join('')}</div></div>
-        <button class="knop primair groot" data-proost>${voorbeeld ? 'Sluiten' : 'Proost! Verder'} <kbd>spatie</kbd></button>
+            <button class="knop klein" data-w="${e(x.id)}" data-n="-1" aria-label="Eén minder">−</button><output data-uit="${e(x.id)}">0</output><button class="knop klein" data-w="${e(x.id)}" data-n="1" aria-label="Eén meer">+</button><small data-terug="${e(x.id)}"></small></div>`).join('')}</div></div>` : ''}
+        <button class="knop primair groot" data-proost>${knopTekst()} <kbd>spatie</kbd></button>
       </div>`;
     document.body.append(div);
-    const stop = voorbeeld ? FQ.geluid.sirene(1) : FQ.geluid.sirene(opdr.soort === 'iedereen' ? 6 : 4);
+    const stop = voorbeeld ? FQ.geluid.sirene(1) : FQ.geluid.sirene(ff ? 2 : opdr.soort === 'iedereen' ? 6 : 4);
+    const knop = () => (div.querySelector('[data-proost]').innerHTML = `${knopTekst()} <kbd>spatie</kbd>`);
     div.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => {
       const id = b.dataset.w;
       weiger[id] = Math.max(0, Math.min(20, (weiger[id] || 0) + Number(b.dataset.n)));
       div.querySelector(`[data-uit="${CSS.escape(id)}"]`).textContent = weiger[id];
       div.querySelector(`[data-terug="${CSS.escape(id)}"]`).textContent = weiger[id] ? `${weiger[id] * FQ.WEIGER_STAPPEN} vakjes terug` : '';
-      div.querySelector('[data-proost]').innerHTML = Object.values(weiger).some(Boolean) ? 'Straf uitdelen en verder <kbd>spatie</kbd>' : 'Proost! Verder <kbd>spatie</kbd>';
+      knop();
     }));
+    const kies = (v) => {
+      keuze = keuze === v ? null : v;
+      div.querySelectorAll('[data-kies]').forEach((b) => b.classList.toggle('gekozen', b.dataset.kies === keuze));
+      div.querySelectorAll('[data-gelukt]').forEach((b) => b.classList.toggle('gekozen', keuze !== null && (b.dataset.gelukt === '1') === keuze));
+      knop();
+    };
+    div.querySelectorAll('[data-kies]').forEach((b) => (b.onclick = () => kies(b.dataset.kies)));
+    div.querySelectorAll('[data-gelukt]').forEach((b) => (b.onclick = () => kies(b.dataset.gelukt === '1')));
     let weg = false;
     const sluit = () => {
       if (weg) return;
       weg = true;
       stop();
       document.removeEventListener('keydown', toets, true);
-      const straf = voorbeeld ? [] : Object.entries(weiger).filter(([, n]) => n > 0);
-      straf.forEach(([id, n]) => FQ.geefPunten(-1, id, -n * FQ.WEIGER_STAPPEN, `${n === 1 ? 'Shotje' : n + ' shotjes'} geweigerd (vakje ${vak})`));
-      if (straf.length) { FQ.geluid.terug(); FQ.geluid.verlies(); } else if (!voorbeeld) FQ.geluid.proost();
+      const reden = `${opdr.titel.replace(/\{t\}/g, t.naam)} (vakje ${vak})`;
+      let plus = false, min = false;
+      if (!voorbeeld) {
+        if (soort === 'drank') {
+          const straf = Object.entries(weiger).filter(([, n]) => n > 0);
+          straf.forEach(([id, n]) => FQ.geefPunten(-1, id, -n * FQ.WEIGER_STAPPEN, `${n === 1 ? 'Shotje' : n + ' shotjes'} geweigerd (vakje ${vak})`));
+          min = straf.length > 0;
+        } else if (soort === 'punten') {
+          FQ.geefPunten(-1, teamId, opdr.punten, reden);
+          if (opdr.punten > 0) plus = true; else min = true;
+        } else if (soort === 'winnaar' && keuze) {
+          FQ.geefPunten(-1, keuze, opdr.winst, reden);
+          plus = true;
+        } else if (soort === 'gelukt' && keuze) {
+          FQ.geefPunten(-1, teamId, opdr.winst, reden);
+          plus = true;
+        }
+        if (min) { FQ.geluid.terug(); if (soort === 'drank') FQ.geluid.verlies(); }
+        else if (plus) FQ.geluid.tada();
+        else if (soort === 'drank') FQ.geluid.proost();
+      }
       div.classList.add('weg');
-      setTimeout(() => { div.remove(); klaar(straf.length > 0); }, 300);
+      setTimeout(() => { div.remove(); klaar(plus || min); }, 300);
     };
     const toets = (ev) => {
-      if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); sluit(); }
+      if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); sluit(); return; }
+      const n = Number(ev.key);
+      if (!voorbeeld && n >= 1 && n <= 9) {
+        if (soort === 'winnaar' && FQ.inh.teams[n - 1]) { ev.preventDefault(); ev.stopPropagation(); kies(FQ.inh.teams[n - 1].id); }
+        else if (soort === 'gelukt' && n <= 2) { ev.preventDefault(); ev.stopPropagation(); kies(n === 1); }
+      }
     };
     document.addEventListener('keydown', toets, true);
     div.querySelector('[data-proost]').onclick = sluit;

@@ -62,21 +62,31 @@
           <div class="wk"><b>5 onderdelen</b><p>Elk onderdeel is een ander spel. Voor elk onderdeel krijg je eerst uitleg op de tv.</p></div>
           <div class="wk"><b>Finish op 100</b><p>Het team dat aan het eind het verst is, wint. Minpunten bestaan ook: dan ga je terug.</p></div></div>` },
         { id: 'onderdelen', html: `<h1>De onderdelen</h1><ol class="welkom-rondes">${FQ.inh.rondes.map((r, i) => `<li style="--d:${i}"><span class="nr">${i + 1}</span><span><b>${e(r.titel)}</b><small>${e(KORT[r.type] || '')}</small></span></li>`).join('')}</ol>` },
-        { id: 'bord', html: `<h1>Het bord</h1><p>Op elk vakje van 5 wacht een opdracht. De kleur verraadt wat voor opdracht.</p>
+        { id: 'bord', html: FQ.ff()
+          ? `<h1>Het bord</h1><p>Op de helft van de vakjes wacht een opdracht. De kleur verraadt wat voor opdracht.</p>
+          <div class="welkom-kaarten vier">
+            <div class="wk"><i class="o-bonus"></i><b>Bonus</b><p>Gratis vakjes vooruit.</p></div>
+            <div class="wk"><i class="o-straf"></i><b>Straf</b><p>Pech: een paar vakjes terug.</p></div>
+            <div class="wk"><i class="o-spel"></i><b>Spelletje</b><p>Een duel tegen een ander team; de winnaar gaat vooruit.</p></div>
+            <div class="wk"><i class="o-opdracht"></i><b>Opdracht</b><p>Lukt het jullie team? Dan ga je vooruit.</p></div></div>
+          <div class="welkom-kaarten twee">
+            <div class="wk"><i class="o-iedereen"></i><b>Iedereen</b><p>Iets voor de hele groep, gewoon voor de gezelligheid.</p></div>
+            <div class="wk geel"><b>Slagboom bij ${FQ.SLAGBOOM}</b><p>Vóór de finale kom je niet verder dan vakje ${FQ.SLAGBOOM}. Punten erboven blijven in de wacht en tellen gewoon mee.</p></div></div>`
+          : `<h1>Het bord</h1><p>Op de helft van de vakjes wacht een opdracht. De kleur verraadt wat voor opdracht.</p>
           <div class="welkom-kaarten vier">
             <div class="wk"><i class="o-drinken"></i><b>Drinken</b><p>Jullie team drinkt.</p></div>
             <div class="wk"><i class="o-uitdelen"></i><b>Uitdelen</b><p>Jullie mogen shotjes uitdelen.</p></div>
             <div class="wk"><i class="o-spel"></i><b>Spelletje</b><p>Een duel of spelletje; de verliezer drinkt.</p></div>
             <div class="wk"><i class="o-iedereen"></i><b>Iedereen</b><p>Een rondje voor (bijna) iedereen.</p></div></div>
           <div class="welkom-kaarten twee">
-            <div class="wk rood"><b>Shotje weigeren?</b><p>Mag, maar dan gaat je team <b>${FQ.WEIGER_STAPPEN} vakjes terug per shotje</b>.</p></div>
+            <div class="wk rood"><b>Shotje weigeren?</b><p>Mag, maar dan gaat je team <b>${FQ.WEIGER_STAPPEN} vakjes terug per shotje</b>. Limoengroene en grijze vakjes: zomaar een paar vakjes vooruit of terug.</p></div>
             <div class="wk geel"><b>Slagboom bij ${FQ.SLAGBOOM}</b><p>Vóór de finale kom je niet verder dan vakje ${FQ.SLAGBOOM}. Punten erboven blijven in de wacht en tellen gewoon mee.</p></div></div>` },
       ];
       if (telefoon) dias.push({ id: 'telefoon', html: `<h1>Pak je telefoon</h1><div class="welkom-tel"><div class="tel-icoon" aria-hidden="true"><span></span></div>
         <div><p class="welkom-groot">Bij veel onderdelen doe je mee met je telefoon.</p>
         <p>Scan de QR-code op de tv en kies je naam. Je telefoon is je buzzer, je stembiljet en je antwoordblad. Houd hem opgeladen en zet het scherm niet op slot!</p></div></div>` });
       dias.push({ id: 'teams', html: this.teamsHtml() });
-      dias.push({ id: 'start', html: `<h1 class="welkom-titel">Klaar?</h1><p class="welkom-groot">Dan beginnen we met onderdeel 1: <b>${e(FQ.inh.rondes[0].titel)}</b></p><p>Succes allemaal, en proost!</p>` });
+      dias.push({ id: 'start', html: `<h1 class="welkom-titel">Klaar?</h1><p class="welkom-groot">Dan beginnen we met onderdeel 1: <b>${e(FQ.inh.rondes[0].titel)}</b></p><p>${FQ.ff() ? 'Succes allemaal, en veel plezier!' : 'Succes allemaal, en proost!'}</p>` });
       return dias;
     },
     teamsHtml() {
