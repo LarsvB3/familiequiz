@@ -142,9 +142,10 @@
 
   FQ.migreer = (inh, spel) => {
     const versie = inh.versie || 1;
-    if (versie >= 7) return [];
-    if (versie === 6) { versie7(inh, spel); return []; }
-    if (versie === 5) { extraFinale(inh, spel); versie7(inh, spel); return []; }
+    if (versie >= 8) return [];
+    if (versie === 7) { versie8(inh, spel); return []; }
+    if (versie === 6) { versie7(inh, spel); versie8(inh, spel); return []; }
+    if (versie === 5) { extraFinale(inh, spel); versie7(inh, spel); versie8(inh, spel); return []; }
     try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie > 1 ? '-' + versie : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
     const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
     if (versie < 2) {
@@ -171,6 +172,7 @@
     inh.versie = 5;
     extraFinale(inh, spel);
     versie7(inh, spel);
+    versie8(inh, spel);
     return vervangen;
   };
   /* Versie 6: extra finalevragen achteraan toevoegen. Bestaande vragen (ook eigen vragen) blijven staan. */
@@ -201,6 +203,28 @@
     inh.versie = 7;
   }
 
+  /* Versie 8 (Kerstdiner, nieuwe groep): de bekende categorieën, imposterparen en finalevragen gaan eruit, net als de
+     voorbeeldwoorden en -namen in de reservelijsten. De nieuwe komen achteraan. Eigen vragen, categorieën, woorden en
+     namen (ook alles in de teamlijsten) blijven staan. */
+  function versie8(inh, spel) {
+    const v8 = window.FQ_V8;
+    if (spel === 'kerst' && v8) {
+      const vervang = (lijst, oud, nieuw) => {
+        const weg = new Set(oud.map((v) => String(v).trim()));
+        const uit = lijst.filter((v) => !weg.has(String(v).trim())), al = new Set(uit.map((v) => String(v).trim()));
+        nieuw.forEach((v) => { if (!al.has(v)) { uit.push(v); al.add(v); } });
+        return uit;
+      };
+      const r = inh.rondes;
+      if (r[0].type === 'dertig') r[0].pools.reserve = vervang(r[0].pools.reserve || [], v8.oud.woorden, v8.nieuw.woorden);
+      if (r[1].type === 'wieishet') r[1].pools.reserve = vervang(r[1].pools.reserve || [], v8.oud.namen, v8.nieuw.namen);
+      if (r[2].type === 'categorie') r[2].vragen = vervang(r[2].vragen, v8.oud.categorie, v8.nieuw.categorie);
+      if (r[3].type === 'imposter') r[3].vragen = vervang(r[3].vragen, v8.oud.imposter, v8.nieuw.imposter);
+      if (r[4].type === 'finale') r[4].vragen = vervang(r[4].vragen, v8.oud.finale, v8.nieuw.finale);
+    }
+    inh.versie = 8;
+  }
+
   /* Bij welke finalevraag het volgende spel begint: zo krijg je bij een nieuw spel geen vragen die al geweest zijn. */
   FQ.finaleVanaf = () => (FQ.test ? 0 : Number(FQ.ls.get('fq.finale.vanaf.' + FQ.spel, 0)) || 0);
   FQ.zetFinaleVanaf = (n) => { if (!FQ.test) FQ.ls.set('fq.finale.vanaf.' + FQ.spel, n); };
@@ -219,8 +243,8 @@
       const vervangen = FQ.migreer(FQ.inh, spel);
       // Was de finale al gespeeld? Dan begint de volgende finale bij de eerste nieuwe vraag.
       if (oudeVersie < 6 && FQ.st.rondes[4].status === 'klaar' && FQ.ls.get('fq.finale.vanaf.' + spel, null) === null && FQ.inh.rondes[4].vragen.length > oudAantal) FQ.ls.set('fq.finale.vanaf.' + spel, oudAantal);
-      // Na versie 7 zijn de bekende kerstvragen weg: de volgende finale begint weer vooraan.
-      if (oudeVersie < 7 && spel === 'kerst') FQ.ls.set('fq.finale.vanaf.' + spel, 0);
+      // Na versie 7 en 8 zijn de bekende kerstvragen weg: de volgende finale begint weer vooraan.
+      if (oudeVersie < 8 && spel === 'kerst') FQ.ls.set('fq.finale.vanaf.' + spel, 0);
       vervangen.forEach((i) => {
         FQ.st.rondes[i] = { status: 'open', data: null };
         FQ.st.log = FQ.st.log.filter((l) => l.ronde !== i);
