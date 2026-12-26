@@ -142,10 +142,11 @@
 
   FQ.migreer = (inh, spel) => {
     const versie = inh.versie || 1;
-    if (versie >= 8) return [];
-    if (versie === 7) { versie8(inh, spel); return []; }
-    if (versie === 6) { versie7(inh, spel); versie8(inh, spel); return []; }
-    if (versie === 5) { extraFinale(inh, spel); versie7(inh, spel); versie8(inh, spel); return []; }
+    if (versie >= 9) return [];
+    if (versie === 8) { versie9(inh, spel); return []; }
+    if (versie === 7) { versie8(inh, spel); versie9(inh, spel); return []; }
+    if (versie === 6) { versie7(inh, spel); versie8(inh, spel); versie9(inh, spel); return []; }
+    if (versie === 5) { extraFinale(inh, spel); versie7(inh, spel); versie8(inh, spel); versie9(inh, spel); return []; }
     try { localStorage.setItem('fq.inhoud.' + spel + '.voor-update' + (versie > 1 ? '-' + versie : ''), JSON.stringify(inh)); } catch (e) { /* geen ruimte */ }
     const vb = FQ.normaliseer(FQ.voorbeeld(spel), spel), vervangen = [];
     if (versie < 2) {
@@ -173,6 +174,7 @@
     extraFinale(inh, spel);
     versie7(inh, spel);
     versie8(inh, spel);
+    versie9(inh, spel);
     return vervangen;
   };
   /* Versie 6: extra finalevragen achteraan toevoegen. Bestaande vragen (ook eigen vragen) blijven staan. */
@@ -223,6 +225,13 @@
       if (r[4].type === 'finale') r[4].vragen = vervang(r[4].vragen, v8.oud.finale, v8.nieuw.finale);
     }
     inh.versie = 8;
+  }
+
+  /* Versie 9 (Kerstdiner): bij Wie is het? speelt elk team 3 keer in plaats van 2 (alleen als het nog op 2 stond). */
+  function versie9(inh, spel) {
+    const w = inh.rondes[1];
+    if (spel === 'kerst' && w.type === 'wieishet' && w.inst.beurtenPerTeam === 2) w.inst.beurtenPerTeam = 3;
+    inh.versie = 9;
   }
 
   /* Bij welke finalevraag het volgende spel begint: zo krijg je bij een nieuw spel geen vragen die al geweest zijn. */

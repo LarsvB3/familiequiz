@@ -1272,10 +1272,10 @@
       teams,
       bord: { afbeelding: null, vakjes: null, toonVakjes: true, ratio: 16 / 9 },
       buzzerUrl: '',
-      versie: 8,
+      versie: 9,
       rondes: [
         { type: 'dertig', titel: '30 Seconds', inst: { seconden: 30, woordenPerKaart: 5, beurtenPerLid: kerst ? 3 : 1, puntPerWoord: kerst ? 1 : 2 }, pools: p1, categorieen: [], vragen: [], uitleg: '' },
-        { type: 'wieishet', titel: 'Wie is het?', inst: { seconden: 180, beurtenPerTeam: kerst ? 2 : 1, puntPerNaam: kerst ? 1 : 2 }, pools: p2, categorieen: [], vragen: [], uitleg: '' },
+        { type: 'wieishet', titel: 'Wie is het?', inst: { seconden: 180, beurtenPerTeam: kerst ? 3 : 1, puntPerNaam: kerst ? 1 : 2 }, pools: p2, categorieen: [], vragen: [], uitleg: '' },
         { type: 'categorie', titel: 'Categorieën bieden', inst: { aantal: 6, seconden: 90, puntenGehaald: 10, puntenMis: 5 }, pools: { reserve: [] }, categorieen: [], vragen: kerst ? [...v8.categorie] : [...categorieen[spel]], uitleg: '' },
         { type: 'imposter', titel: 'Imposter', inst: { groep: 6, herhalen: kerst ? 2 : 1, overblijvers: 3, winst: 15, straf: 2 }, pools: { reserve: [] }, categorieen: [], vragen: kerst ? [...v8.imposter] : [...imposterParen[spel]], uitleg: '' },
         { type: 'finale', titel: 'Snelheidsfinale', inst: { seconden: 120, spelersPerTeam: kerst ? 2 : 1, punten: kerst ? '25, 15, 8, 0' : '30, 20, 10, 0', klokStopt: false, naFout: 'volgende' }, pools: { reserve: [] }, categorieen: [], vragen: kerst ? [...v8.finale] : [...finaleVragen[spel], ...extraFinale[spel]], uitleg: '' },

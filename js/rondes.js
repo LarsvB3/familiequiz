@@ -179,9 +179,19 @@
   const PAS_NA = 10; // seconden voordat je mag passen
   FQ.rondes.wieishet = {
     begin: (r) => ({ beurt: 0, ...beginRijen(r), lopend: null, resultaten: [] }),
-    beurten(r) {
+    /* Wie raadt: per team een willekeurige volgorde, die één keer wordt vastgelegd. Heeft een team meer leden dan
+       beurten, dan valt er dus willekeurig iemand af; bij meer beurten dan leden komt iedereen om de beurt terug. */
+    beurten(r, d) {
+      if (d && !d.raders && !d.beurt) {
+        d.raders = Object.fromEntries(FQ.inh.teams.map((t) => [t.id, FQ.schud([...t.leden])]));
+        FQ.bewaar();
+      }
       const uit = [];
-      for (let i = 0; i < Math.max(1, r.inst.beurtenPerTeam); i++) FQ.inh.teams.forEach((t) => uit.push({ team: t.id, lid: t.leden.length ? t.leden[i % t.leden.length] : '' }));
+      for (let i = 0; i < Math.max(1, r.inst.beurtenPerTeam); i++)
+        FQ.inh.teams.forEach((t) => {
+          const v = d && d.raders && d.raders[t.id] && d.raders[t.id].length ? d.raders[t.id] : t.leden;
+          uit.push({ team: t.id, lid: v.length ? v[i % v.length] : '' });
+        });
       return uit;
     },
     uitleg(r) {
@@ -199,7 +209,7 @@
     render(i) {
       if (i !== undefined) { this.i = i; this.fase = null; this.timer?.stop(); this.timer = null; this.nr = 0; FQ.koppelNet(this); }
       const r = FQ.inh.rondes[this.i], d = (this.d = FQ.st.rondes[this.i].data), s = r.inst;
-      const beurten = FQ.rondes.wieishet.beurten(r);
+      const beurten = FQ.rondes.wieishet.beurten(r, d);
       if (d.beurt >= beurten.length) return FQ.rondeKlaar(this.i);
       const b = (this.b = beurten[d.beurt]), t = FQ.team(b.team), L = d.lopend;
       if (!this.fase) this.fase = L ? 'tijd' : 'klaar';
